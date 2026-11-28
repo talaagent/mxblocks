@@ -46,7 +46,7 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
           cache: pnpm
-      - uses: cachix/install-nix-action@v31
+      - uses: cachix/install-nix-action@v32
       # npm >=11.5.1 supports trusted publishing; pnpm builds/packs the workspace.
       - run: npm install --global npm@latest
       - run: pnpm install --frozen-lockfile
