@@ -215,7 +215,10 @@ fn validate_metadata(presentation: &Presentation) -> Result<(), String> {
                     .title
                     .as_ref()
                     .is_some_and(|title| bounded(title, 320))
-                    || source.url.as_ref().is_some_and(|url| !https_link(url))
+                    || source
+                        .url
+                        .as_ref()
+                        .is_some_and(|url| crate::links::https_url(url).is_none())
             })
         {
             return Err(bad("chip links"));
@@ -281,32 +284,6 @@ fn validate_metadata(presentation: &Presentation) -> Result<(), String> {
         }
     }
     Ok(())
-}
-
-// Same absolute, credential-free URL policy as the CommonMark link target
-// validator in lib/markdown.ts, narrowed to HTTPS for link chips.
-fn https_link(value: &str) -> bool {
-    if value.len() > 2048
-        || value.chars().any(|character| {
-            character.is_control() || character.is_whitespace() || character == '\\'
-        })
-        || !value.to_ascii_lowercase().starts_with("https://")
-    {
-        return false;
-    }
-    let authority = value
-        .split_once("://")
-        .map(|(_, rest)| rest.split(['/', '?', '#']).next().unwrap_or_default())
-        .unwrap_or_default();
-    if authority.contains('@') {
-        return false;
-    }
-    url::Url::parse(value).is_ok_and(|url| {
-        url.scheme() == "https"
-            && url.host_str().is_some()
-            && url.username().is_empty()
-            && url.password().is_none()
-    })
 }
 
 #[cfg(test)]
