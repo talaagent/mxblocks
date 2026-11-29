@@ -1500,3 +1500,5 @@ and fields using icons require the same explicit nonblank fallback as the other
 presentation metadata. These additions use the existing presentation changeset.
 
 The closed field `icon` enum also includes `urgent`, rendered as a danger-toned exclamation mark. Legacy clients retain the field label/value and block fallback.
+
+Code blocks and card fields accept optional boolean `copyable` (default false). It copies exactly the displayed code/value using navigator.clipboard, with an accessible Copy label, no network or prompt. Supply meaningful text fallback; old renderers ignore the flag and retain the text.

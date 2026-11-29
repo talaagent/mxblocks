@@ -239,6 +239,7 @@ function parseSources(v: Record<string, unknown>): SourcesBlock | null {
 // ---------------------------------------------------------------- card / cards
 
 export interface Field {
+  copyable?: boolean;
   icon?: Icon;
   label: string;
   value: string;
@@ -279,7 +280,12 @@ function parseFields(v: unknown): Field[] {
     const label = line(f.label);
     const value = scalar(f.value, LIMITS.lineChars);
     return label && value !== null
-      ? { label, value: String(value), ...(parseIcon(f.icon) ? { icon: parseIcon(f.icon)! } : {}) }
+      ? {
+          label,
+          value: String(value),
+          ...(f.copyable === true ? { copyable: true } : {}),
+          ...(parseIcon(f.icon) ? { icon: parseIcon(f.icon)! } : {}),
+        }
       : null;
   });
 }
@@ -359,6 +365,7 @@ export interface DetailsBlock {
 }
 
 export interface CodeBlock {
+  copyable?: boolean;
   type: "code";
   language: string | null;
   filename: string | null;
@@ -699,6 +706,7 @@ const PARSERS: Record<BlockType, Parser> = {
       language: line(v.language, 32),
       filename: line(v.filename, LIMITS.lineChars),
       code: c.text,
+      ...(v.copyable === true ? { copyable: true } : {}),
       truncated: c.truncated,
     };
   },

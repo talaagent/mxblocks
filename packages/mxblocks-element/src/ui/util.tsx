@@ -1,3 +1,4 @@
+import { copyDisplayedText } from "../lib/copy.ts";
 // Shared UI bits: error boundary, clock and viewport hooks, local download/copy,
 // safe links.
 
@@ -102,8 +103,9 @@ export function CopyButton({
     <button
       type="button"
       className="mxblocks_btn mxblocks_btn--small"
+      aria-label={label}
       onClick={() =>
-        void navigator.clipboard.writeText(text).then(
+        void copyDisplayedText(text).then(
           () => setState("ok"),
           () => setState("err"),
         )

@@ -146,6 +146,7 @@ export function CardView({
                 <dd>
                   <FieldIcon icon={f.icon ?? null} />
                   {f.value}
+                  {f.copyable ? <CopyButton text={f.value} label={`Copy ${f.label}`} /> : null}
                 </dd>
               </React.Fragment>
             ))}
@@ -261,11 +262,13 @@ function CodeFrame({
   label,
   copy,
   truncated,
+  copyable = true,
   children,
 }: {
   label: string;
   copy: string;
   truncated: boolean;
+  copyable?: boolean;
   children?: React.ReactNode;
 }): React.JSX.Element {
   return (
@@ -273,7 +276,7 @@ function CodeFrame({
       <div className="mxblocks_head">
         <span className="mxblocks_mono mxblocks_muted">{label}</span>
         {truncated ? <span className="mxblocks_muted">(truncated)</span> : null}
-        <CopyButton text={copy} />
+        {copyable ? <CopyButton text={copy} label="Copy code" /> : null}
       </div>
       <pre>{children}</pre>
     </div>
@@ -285,6 +288,7 @@ export function Code({ block }: { block: CodeBlock }): React.JSX.Element {
   if (block.language === "diff")
     return (
       <Diff
+        copyable={block.copyable === true}
         block={{
           type: "diff",
           filename: block.filename,
@@ -294,13 +298,24 @@ export function Code({ block }: { block: CodeBlock }): React.JSX.Element {
       />
     );
   return (
-    <CodeFrame label={label} copy={block.code} truncated={block.truncated}>
+    <CodeFrame
+      label={label}
+      copy={block.code}
+      truncated={block.truncated}
+      copyable={block.copyable === true}
+    >
       <code>{block.code}</code>
     </CodeFrame>
   );
 }
 
-export function Diff({ block }: { block: DiffBlock }): React.JSX.Element {
+export function Diff({
+  block,
+  copyable = true,
+}: {
+  block: DiffBlock;
+  copyable?: boolean;
+}): React.JSX.Element {
   const lines = block.diff.split("\n");
   const add = lines.filter((l) => l.startsWith("+") && !l.startsWith("+++")).length;
   const del = lines.filter((l) => l.startsWith("-") && !l.startsWith("---")).length;
@@ -308,6 +323,7 @@ export function Diff({ block }: { block: DiffBlock }): React.JSX.Element {
     <CodeFrame
       label={`${block.filename ?? "diff"}  +${add} −${del}`}
       copy={block.diff}
+      copyable={copyable}
       truncated={block.truncated}
     >
       <code>

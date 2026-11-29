@@ -93,11 +93,15 @@ enum Icon {
 }
 #[derive(Deserialize)]
 struct Field {
+    #[serde(default, deserialize_with = "optional_present")]
+    copyable: Option<bool>,
     icon: Option<Icon>,
 }
 
 #[derive(Deserialize)]
 struct Presentation {
+    #[serde(default, deserialize_with = "optional_present")]
+    copyable: Option<bool>,
     #[serde(default, deserialize_with = "optional_present")]
     layout: Option<Layout>,
     #[serde(default, deserialize_with = "optional_present")]
@@ -193,13 +197,15 @@ fn validate_metadata(presentation: &Presentation) -> Result<(), String> {
     {
         return Err(bad("badge"));
     }
-    if (presentation.author.is_some()
+    if (presentation.copyable == Some(true)
+        || presentation.author.is_some()
         || presentation.badge.is_some()
         || presentation.preview_lines.is_some()
-        || presentation
-            .fields
-            .as_ref()
-            .is_some_and(|fields| fields.iter().any(|field| field.icon.is_some()))
+        || presentation.fields.as_ref().is_some_and(|fields| {
+            fields
+                .iter()
+                .any(|field| field.icon.is_some() || field.copyable == Some(true))
+        })
         || matches!(presentation.layout, Some(Layout::CompactRow)))
         && !presentation
             .fallback
@@ -275,6 +281,24 @@ mod tests {
         let wire = json!({"type":"card","title":"Example","fields":[{"label":"Level","value":"Urgent","icon":"urgent"}],"fallback":"Level Urgent"});
         assert!(validate(wire.as_object().unwrap()).is_ok());
         let legacy = json!({"type":"card","title":"Example","fields":[{"label":"Level","value":"Urgent"}],"fallback":"Level Urgent"});
+        assert!(validate(legacy.as_object().unwrap()).is_ok());
+    }
+    #[test]
+    fn copyable_is_boolean_and_degrades_to_displayed_text() {
+        for wire in [
+            json!({"type":"code","code":"abc123","copyable":true,"fallback":"abc123"}),
+            json!({"type":"card","title":"Example","fields":[{"label":"SHA","value":"abc123","copyable":true}],"fallback":"SHA abc123"}),
+        ] {
+            assert!(validate(wire.as_object().unwrap()).is_ok());
+        }
+        for wire in [
+            json!({"copyable":"true"}),
+            json!({"copyable":null}),
+            json!({"fields":[{"copyable":1}]}),
+        ] {
+            assert!(validate(wire.as_object().unwrap()).is_err());
+        }
+        let legacy = json!({"type":"code","code":"abc123","fallback":"abc123"});
         assert!(validate(legacy.as_object().unwrap()).is_ok());
     }
     #[test]
