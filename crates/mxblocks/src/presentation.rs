@@ -6,6 +6,7 @@ use serde_json::{Map, Value};
 #[derive(Deserialize)]
 struct Author {
     name: String,
+    at: Option<Time>,
     detail: Option<String>,
     avatar: Option<Avatar>,
 }
@@ -77,6 +78,31 @@ enum Tone {
 }
 
 #[derive(Deserialize)]
+#[serde(untagged)]
+enum Time {
+    Number(serde_json::Number),
+    Text(String),
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum Icon {
+    #[serde(rename = "signal-0")]
+    Signal0,
+    #[serde(rename = "signal-1")]
+    Signal1,
+    #[serde(rename = "signal-2")]
+    Signal2,
+    #[serde(rename = "signal-3")]
+    Signal3,
+    #[serde(rename = "signal-4")]
+    Signal4,
+}
+#[derive(Deserialize)]
+struct Field {
+    icon: Option<Icon>,
+}
+
+#[derive(Deserialize)]
 struct Presentation {
     #[serde(default, deserialize_with = "optional_present")]
     layout: Option<Layout>,
@@ -86,6 +112,8 @@ struct Presentation {
     badge: Option<Badge>,
     fallback: Option<String>,
     cards: Option<Vec<Self>>,
+    preview_lines: Option<u8>,
+    fields: Option<Vec<Field>>,
 }
 
 // Omitted metadata is allowed; an explicit null is not valid metadata.
@@ -103,7 +131,19 @@ pub(super) fn validate(object: &Map<String, Value>) -> Result<(), String> {
 
 fn validate_metadata(presentation: &Presentation) -> Result<(), String> {
     let bad = |field| format!("invalid presentation {field}");
+    if presentation
+        .preview_lines
+        .is_some_and(|lines| !(1..=20).contains(&lines))
+    {
+        return Err(bad("preview_lines (1..20)"));
+    }
     if let Some(author) = &presentation.author {
+        if author.at.as_ref().is_some_and(|at| match at {
+            Time::Number(number) => number.as_f64().is_none(),
+            Time::Text(text) => !bounded(text, 64),
+        }) {
+            return Err(bad("author.at"));
+        }
         if !bounded(&author.name, 120)
             || author
                 .detail
@@ -129,6 +169,11 @@ fn validate_metadata(presentation: &Presentation) -> Result<(), String> {
     }
     if (presentation.author.is_some()
         || presentation.badge.is_some()
+        || presentation.preview_lines.is_some()
+        || presentation
+            .fields
+            .as_ref()
+            .is_some_and(|fields| fields.iter().any(|field| field.icon.is_some()))
         || matches!(presentation.layout, Some(Layout::CompactRow)))
         && !presentation
             .fallback
@@ -149,6 +194,29 @@ fn validate_metadata(presentation: &Presentation) -> Result<(), String> {
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn approved_fields_are_typed_bounded_and_need_fallback() {
+        for value in [
+            json!({"type":"card","title":"Example","author":{"name":"Example","detail":"Nov 29","at":"2026-11-29T09:00:00Z"},"fallback":"Example Nov 29"}),
+            json!({"type":"markdown","text":"Full example","preview_lines":3,"fallback":"Full example"}),
+            json!({"type":"card","title":"Example","fields":[{"label":"Level","value":"High","icon":"signal-4"}],"fallback":"Level High"}),
+        ] {
+            assert!(validate(value.as_object().unwrap()).is_ok());
+            let mut missing = value.clone();
+            missing.as_object_mut().unwrap().remove("fallback");
+            assert!(validate(missing.as_object().unwrap()).is_err());
+        }
+        for invalid in [
+            json!({"preview_lines":0,"fallback":"Example"}),
+            json!({"preview_lines":21,"fallback":"Example"}),
+            json!({"preview_lines":1.5,"fallback":"Example"}),
+            json!({"fields":[{"icon":"arbitrary"}],"fallback":"Example"}),
+            json!({"author":{"name":"Example","at":{}},"fallback":"Example"}),
+        ] {
+            assert!(validate(invalid.as_object().unwrap()).is_err());
+        }
+    }
+
     #[test]
     fn unknown_layout_and_tone_are_refused() {
         for invalid in [

@@ -21,10 +21,30 @@ function renderNodes(nodes: MarkdownNode[]): React.ReactNode[] {
 
 /** The sanitizer produces text nodes and fixed HTML tags, never raw HTML. */
 export function Markdown({ block }: { block: MarkdownBlock }): React.JSX.Element {
+  const [expanded, setExpanded] = React.useState(false);
+  const lines = expanded ? null : block.preview_lines;
   return (
     <div className="mxblocks_markdown">
       <AuthorView author={block.author} />
-      {renderNodes(sanitizeMarkdown(block.text) ?? [])}
+      <div
+        style={
+          lines
+            ? {
+                display: "-webkit-box",
+                WebkitBoxOrient: "vertical",
+                WebkitLineClamp: lines,
+                overflow: "hidden",
+              }
+            : undefined
+        }
+      >
+        {renderNodes(sanitizeMarkdown(block.text) ?? [])}
+      </div>
+      {lines ? (
+        <button type="button" className="mxblocks_expand" onClick={() => setExpanded(true)}>
+          Show more
+        </button>
+      ) : null}
     </div>
   );
 }

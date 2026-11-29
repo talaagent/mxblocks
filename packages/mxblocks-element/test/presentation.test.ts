@@ -32,3 +32,40 @@ test("metadata stays text and old card renderers retain their original fields an
   // Older renderers also use the supplied fallback for higher block versions.
   assert.deepEqual(parseBlock({...wire,v:2}),{type:"fallback",text:wire.fallback});
 });
+
+test("author time is parsed while legacy detail and text fallback survive", () => {
+  const block = { type:"card", title:"Example", author:{name:"Example",detail:"Nov 29",at:"2026-11-29T09:00:00Z"}, fallback:"Example · Nov 29" };
+  const parsed = parseBlock(block);
+  assert.equal(parsed?.type === "card" && parsed.author?.at, Date.parse("2026-11-29T09:00:00Z"));
+  const legacy = parseBlock({...block,author:{name:"Example",detail:"Nov 29"}});
+  assert.equal(legacy?.type === "card" && legacy.author?.detail,"Nov 29");
+  assert.deepEqual(parseBlock({...block,v:2}),{type:"fallback",text:block.fallback});
+});
+
+test("Markdown preview cap degrades to the full original text and fallback", () => {
+  for (const count of [1,20]) {
+    const block = {type:"markdown",text:"Full **example** description",preview_lines:count,fallback:"Full example description"};
+    const parsed = parseBlock(block);
+    assert.equal(parsed?.type === "markdown" && parsed.preview_lines,count);
+    const legacy = parseBlock({type:"markdown",text:block.text,fallback:block.fallback});
+    assert.equal(legacy?.type === "markdown" && legacy.text,block.text);
+    assert.deepEqual(parseBlock({...block,v:2}),{type:"fallback",text:block.fallback});
+  }
+  for (const count of [0,21,1.5,"3"]) {
+    const parsed = parseBlock({type:"markdown",text:"Example",preview_lines:count});
+    assert.equal(parsed?.type === "markdown" && parsed.preview_lines,null);
+  }
+});
+
+test("closed field icons preserve label/value for old renderers and fallback", () => {
+  for (let level=0;level<=4;level++) {
+    const block = {type:"card",title:"Example",fields:[{label:"Level",value:"High",icon:`signal-${level}`}],fallback:"Level: High"};
+    const parsed=parseBlock(block);
+    assert.equal(parsed?.type === "card" && parsed.fields[0].icon,`signal-${level}`);
+    const legacy=parseBlock({...block,fields:[{label:"Level",value:"High"}]});
+    assert.deepEqual(legacy?.type === "card" && legacy.fields,[{label:"Level",value:"High"}]);
+    assert.deepEqual(parseBlock({...block,v:2}),{type:"fallback",text:block.fallback});
+  }
+  const unknown=parseBlock({type:"card",title:"Example",fields:[{label:"Level",value:"High",icon:"<svg>"}]});
+  assert.equal(unknown?.type === "card" && unknown.fields[0].icon,undefined);
+});

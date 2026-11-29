@@ -1482,3 +1482,21 @@ the message body fallback. Older renderers ignore unknown metadata and retain
 those fields. Clients treating a block version as unknown show its fallback.
 Text fallbacks never depend on loading an avatar or interpreting the layout hint.
 The schema contains no application/provider-specific semantics.
+
+Author metadata additionally accepts `at` using the existing Time wire grammar
+(epoch milliseconds or an ISO string). The renderer uses the viewer's time zone:
+a short clock today, otherwise a short month/day, with an absolute local tooltip.
+Keep a readable date in `author.detail` and the text fallback for older clients;
+new renderers use `at` in preference to that textual detail.
+
+Markdown may carry `preview_lines` (integer 1–20). It starts clamped, with a local,
+one-way **Show more** expansion. This never invokes an action or network source.
+Old renderers show the full Markdown; the plain-text fallback contains the full
+meaningful description.
+
+Card fields may carry an `icon` from the closed generic icon catalogue. Its first
+members are `signal-0` through `signal-4`. Icons use fixed local geometry, never
+wire SVG/HTML or remote content. Old renderers retain the field's label/value;
+the text fallback must convey their meaning without the icon. `preview_lines`
+and fields using icons require the same explicit nonblank fallback as the other
+presentation metadata. These additions use the existing presentation changeset.

@@ -3,7 +3,7 @@
 // nodes; links are parser-validated https URLs; images are mxc thumbnails
 // fetched with the access token into Blob URLs.
 
-import { AuthorView, BadgeView } from "./presentation";
+import { AuthorView, BadgeView, FieldIcon } from "./presentation";
 import { React } from "../react";
 import type {
   Card,
@@ -143,7 +143,10 @@ export function CardView({
             {card.fields.map((f, i) => (
               <React.Fragment key={i}>
                 <dt>{f.label}</dt>
-                <dd>{f.value}</dd>
+                <dd>
+                  <FieldIcon icon={f.icon ?? null} />
+                  {f.value}
+                </dd>
               </React.Fragment>
             ))}
           </dl>

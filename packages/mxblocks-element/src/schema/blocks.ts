@@ -1,4 +1,12 @@
-import { parseAuthor, parseBadge, type Author, type Badge } from "./presentation.ts";
+import {
+  parseAuthor,
+  parseBadge,
+  parseIcon,
+  previewLines,
+  type Icon,
+  type Author,
+  type Badge,
+} from "./presentation.ts";
 import { MAX_MARKDOWN } from "../lib/markdown.ts";
 // Block types and their parsers. One parser per `type`; each returns a fully
 // normalised block or null (block skipped). Shapes, limits and render rules
@@ -231,6 +239,7 @@ function parseSources(v: Record<string, unknown>): SourcesBlock | null {
 // ---------------------------------------------------------------- card / cards
 
 export interface Field {
+  icon?: Icon;
   label: string;
   value: string;
 }
@@ -269,7 +278,9 @@ function parseFields(v: unknown): Field[] {
     if (!isObj(f)) return null;
     const label = line(f.label);
     const value = scalar(f.value, LIMITS.lineChars);
-    return label && value !== null ? { label, value: String(value) } : null;
+    return label && value !== null
+      ? { label, value: String(value), ...(parseIcon(f.icon) ? { icon: parseIcon(f.icon)! } : {}) }
+      : null;
   });
 }
 
@@ -589,6 +600,7 @@ function parseTracker(v: Record<string, unknown>): TrackerBlock | null {
 // ---------------------------------------------------------------- union + dispatch
 
 export interface MarkdownBlock {
+  preview_lines: number | null;
   author: Author | null;
   type: "markdown";
   text: string;
@@ -639,7 +651,12 @@ const PARSERS: Record<BlockType, Parser> = {
     typeof value.text === "string" &&
     value.text.trim() &&
     Array.from(value.text).length <= MAX_MARKDOWN
-      ? { type: "markdown", text: value.text, author: parseAuthor(value.author) }
+      ? {
+          type: "markdown",
+          text: value.text,
+          author: parseAuthor(value.author),
+          preview_lines: previewLines(value.preview_lines),
+        }
       : null,
   buttons: (v) => {
     const buttons = list(v.buttons, LIMITS.buttonsPerBlock, parseButton);

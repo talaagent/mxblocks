@@ -5,6 +5,9 @@
 // cpd-theme-dark* class.
 
 export const CSS = `
+.mxblocks_expand { padding:4px 0; min-height:32px; border:0; background:none; color:var(--cpd-color-text-secondary); font:inherit; cursor:pointer; }
+.mxblocks_fieldIcon { display:inline-block; vertical-align:middle; margin-right:6px; }
+
 .mxblocks_author { display:flex; align-items:center; gap:8px; font-size:12px; margin-bottom:8px; }
 .mxblocks_avatar { border-radius:50%; object-fit:cover; max-width:64px; max-height:64px; }
 .mxblocks_status { align-self:flex-start; display:inline-flex; border-radius:12px; padding:2px 8px; font-size:12px; border:1px solid currentColor; background:transparent; line-height:16px; }
