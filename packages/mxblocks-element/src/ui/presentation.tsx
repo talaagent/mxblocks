@@ -75,7 +75,6 @@ function AuthorTime({ at }: { at: number }): React.JSX.Element {
       : {
           month: "short",
           day: "numeric",
-          ...(date.getFullYear() === today.getFullYear() ? {} : { year: "numeric" }),
         },
   ).format(date);
   return (
