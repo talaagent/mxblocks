@@ -42,7 +42,7 @@ export function Markdown({ block }: { block: MarkdownBlock }): React.JSX.Element
           {renderNodes(sanitizeMarkdown(block.text) ?? [])}
         </div>
       </div>
-      {lines ? (
+      {lines && block.expandable !== false ? (
         <button type="button" className="mxblocks_expand" onClick={() => setExpanded(true)}>
           Show more
         </button>

@@ -28,11 +28,15 @@ export type MarkdownNode =
   | { kind: "element"; tag: SafeTag; children: MarkdownNode[]; href?: string; start?: number };
 
 /** Absolute http(s) only, after CommonMark resolves entities and escapes. */
-function linkTarget(destination: string | null): string | undefined {
-  if (!destination || /[\u0000-\u0020\u007f]/u.test(destination)) return undefined;
+export function linkTarget(destination: string | null, httpsOnly = false): string | undefined {
+  if (!destination || destination.length > 2048 || /[\u0000-\u0020\u007f\\]/u.test(destination))
+    return undefined;
   try {
     const parsed = new URL(destination);
-    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : undefined;
+    if (parsed.username || parsed.password || !/^https?:\/\//i.test(destination)) return undefined;
+    return parsed.protocol === "https:" || (!httpsOnly && parsed.protocol === "http:")
+      ? parsed.href
+      : undefined;
   } catch {
     return undefined;
   }

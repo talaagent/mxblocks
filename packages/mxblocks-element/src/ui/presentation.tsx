@@ -144,3 +144,36 @@ function AvatarFallback({ name, size }: { name: string; size: number }): React.J
     </span>
   );
 }
+
+/** Viewer-local times with a single absolute tooltip policy. */
+export function CardTimeView({
+  time,
+}: {
+  time: import("../schema/presentation.ts").CardTime;
+}): React.JSX.Element {
+  const date = new Date(time.at);
+  const absolute = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")} ${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+  const elapsed = Math.max(0, Date.now() - time.at);
+  const relative =
+    elapsed < 60000
+      ? "now"
+      : elapsed < 3600000
+        ? `${Math.floor(elapsed / 60000)}m`
+        : elapsed < 86400000
+          ? `${Math.floor(elapsed / 3600000)}h`
+          : `${Math.floor(elapsed / 86400000)}d`;
+  return (
+    <time dateTime={date.toISOString()} title={absolute}>
+      {time.format === "relative"
+        ? relative
+        : time.format === "date"
+          ? absolute.split(" ")[0]
+          : new Intl.DateTimeFormat(
+              undefined,
+              date.toDateString() === new Date().toDateString()
+                ? { hour: "numeric", minute: "2-digit" }
+                : { month: "short", day: "numeric" },
+            ).format(date)}
+    </time>
+  );
+}

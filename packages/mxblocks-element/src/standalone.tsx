@@ -7,7 +7,7 @@ import { Boundary } from "./ui/util";
 
 export { parseRich, parseBlock } from "./schema/index.ts";
 export type { RichPayload, Block, FallbackBlock } from "./schema/index.ts";
-export { BadgeView } from "./ui/presentation";
+export { CardTimeView, BadgeView } from "./ui/presentation";
 export { CSS } from "./styles.ts";
 
 /** Display blocks only: never attaches Matrix event listeners or sends events. */

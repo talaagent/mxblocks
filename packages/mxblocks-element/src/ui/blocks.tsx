@@ -1,9 +1,10 @@
+import { linkTarget } from "../lib/markdown.ts";
 // Display blocks: sources, card(s), progress, details, code, diff, countdown,
 // event, place, ticker, weather, tracker. All payload text is rendered as React text
 // nodes; links are parser-validated https URLs; images are mxc thumbnails
 // fetched with the access token into Blob URLs.
 
-import { AuthorView, BadgeView, FieldIcon } from "./presentation";
+import { CardTimeView, AuthorView, BadgeView, FieldIcon } from "./presentation";
 import { React } from "../react";
 import type {
   Card,
@@ -43,17 +44,35 @@ import { CopyButton, ExtLink, cx, download, useNearViewport, useNow } from "./ut
 // ---------------------------------------------------------------- sources
 
 export function Sources({ block }: { block: SourcesBlock }): React.JSX.Element {
+  if (block.layout === "chips")
+    return (
+      <div className="mxblocks_linkChips">
+        {block.sources.map((source, index) =>
+          source.url && linkTarget(source.url, true) ? (
+            <ExtLink key={index} href={source.url} className="mxblocks_linkChip">
+              {source.title}
+            </ExtLink>
+          ) : (
+            <span key={index} className="mxblocks_linkChip">
+              {source.title}
+            </span>
+          ),
+        )}
+      </div>
+    );
   return (
     <div className="mxblocks_sources">
-      {block.sources.map((s, i) => (
-        <ExtLink key={i} href={s.url} className="mxblocks_source" title={`${s.title}\n${s.url}`}>
-          <span className="mxblocks_badge" aria-hidden="true">
-            {badgeLetter(s.url)}
-          </span>
-          <span className="mxblocks_sourceTitle">{s.title}</span>
-          <span className="mxblocks_muted">{domain(s.url)}</span>
-        </ExtLink>
-      ))}
+      {block.sources.map((s, i) =>
+        s.url ? (
+          <ExtLink key={i} href={s.url} className="mxblocks_source" title={`${s.title}\n${s.url}`}>
+            <span className="mxblocks_badge" aria-hidden="true">
+              {badgeLetter(s.url)}
+            </span>
+            <span className="mxblocks_sourceTitle">{s.title}</span>
+            <span className="mxblocks_muted">{domain(s.url)}</span>
+          </ExtLink>
+        ) : null,
+      )}
     </div>
   );
 }
@@ -129,7 +148,13 @@ export function CardView({
       {card.image ? <Thumb mxc={card.image} w={wide ? 72 : 200} h={wide ? 72 : 120} /> : null}
       <div className="mxblocks_cardBody">
         <AuthorView author={card.author} />
-        {title}
+        {card.time ? (
+          <span className="mxblocks_cardHeading">
+            {title} · <CardTimeView time={card.time} />
+          </span>
+        ) : (
+          title
+        )}
         <BadgeView badge={card.badge} />
         {card.subtitle ? <span className="mxblocks_muted">{card.subtitle}</span> : null}
         {card.price || card.store || card.url ? (
@@ -143,7 +168,7 @@ export function CardView({
             {card.fields.map((f, i) => (
               <React.Fragment key={i}>
                 <dt>{f.label}</dt>
-                <dd>
+                <dd className={f.tone ? `mxblocks_field--${f.tone}` : undefined}>
                   <FieldIcon icon={f.icon ?? null} />
                   {f.value}
                   {f.copyable ? <CopyButton text={f.value} label={`Copy ${f.label}`} /> : null}

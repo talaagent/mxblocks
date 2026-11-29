@@ -68,3 +68,25 @@ export function previewLines(value: unknown): number | null {
     ? value
     : null;
 }
+
+export type Tone = Badge["tone"];
+export function parseTone(value: unknown): Tone | null {
+  return value === "neutral" || value === "positive" || value === "warning" || value === "negative"
+    ? value
+    : null;
+}
+export interface CardTime {
+  at: number;
+  format: "relative" | "date" | "short";
+}
+export function parseCardTime(value: unknown): CardTime | null {
+  if (!isObj(value)) return null;
+  const at =
+    typeof value.at === "string" && !/^\d{4}-\d{2}-\d{2}/.test(value.at)
+      ? null
+      : timestamp(value.at);
+  return at !== null &&
+    (value.format === "relative" || value.format === "date" || value.format === "short")
+    ? { at, format: value.format }
+    : null;
+}

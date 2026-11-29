@@ -1,5 +1,10 @@
+import { linkTarget } from "../lib/markdown.ts";
 import {
   parseAuthor,
+  parseTone,
+  parseCardTime,
+  type Tone,
+  type CardTime,
   parseBadge,
   parseIcon,
   previewLines,
@@ -219,9 +224,10 @@ function parseChart(v: Record<string, unknown>): ChartBlock | null {
 
 export interface Source {
   title: string;
-  url: string;
+  url: string | null;
 }
 export interface SourcesBlock {
+  layout?: "chips";
   type: "sources";
   sources: Source[];
 }
@@ -229,22 +235,31 @@ export interface SourcesBlock {
 function parseSources(v: Record<string, unknown>): SourcesBlock | null {
   const sources = list(v.sources, LIMITS.sources, (s): Source | null => {
     if (!isObj(s)) return null;
-    const url = httpsUrl(s.url);
-    if (!url) return null;
-    return { url, title: line(s.title, LIMITS.lineChars) ?? new URL(url).hostname };
+    const chips = v.layout === "chips";
+    const url = chips
+      ? typeof s.url === "string"
+        ? (linkTarget(s.url, true) ?? null)
+        : null
+      : httpsUrl(s.url);
+    if (!url && (!chips || s.url !== undefined || !line(s.title, LIMITS.lineChars))) return null;
+    return { url, title: line(s.title, LIMITS.lineChars) ?? new URL(url!).hostname };
   });
-  return sources.length ? { type: "sources", sources } : null;
+  return sources.length
+    ? { type: "sources", sources, ...(v.layout === "chips" ? { layout: "chips" as const } : {}) }
+    : null;
 }
 
 // ---------------------------------------------------------------- card / cards
 
 export interface Field {
+  tone?: Tone;
   copyable?: boolean;
   icon?: Icon;
   label: string;
   value: string;
 }
 export interface Card {
+  time?: CardTime | null;
   layout: "default" | "compact-row";
   author: Author | null;
   badge: Badge | null;
@@ -284,6 +299,7 @@ function parseFields(v: unknown): Field[] {
           label,
           value: String(value),
           ...(f.copyable === true ? { copyable: true } : {}),
+          ...(parseTone(f.tone) ? { tone: parseTone(f.tone)! } : {}),
           ...(parseIcon(f.icon) ? { icon: parseIcon(f.icon)! } : {}),
         }
       : null;
@@ -297,6 +313,7 @@ function parseCard(v: unknown, maxActions: number): Card | null {
   const price = scalar(v.price, LIMITS.labelChars);
   return {
     title,
+    ...(parseCardTime(v.time) ? { time: parseCardTime(v.time) } : {}),
     layout: v.layout === "compact-row" ? "compact-row" : "default",
     author: parseAuthor(v.author),
     badge: parseBadge(v.badge),
@@ -607,6 +624,7 @@ function parseTracker(v: Record<string, unknown>): TrackerBlock | null {
 // ---------------------------------------------------------------- union + dispatch
 
 export interface MarkdownBlock {
+  expandable?: boolean;
   preview_lines: number | null;
   author: Author | null;
   type: "markdown";
@@ -663,6 +681,7 @@ const PARSERS: Record<BlockType, Parser> = {
           text: value.text,
           author: parseAuthor(value.author),
           preview_lines: previewLines(value.preview_lines),
+          ...(value.expandable === false ? { expandable: false } : {}),
         }
       : null,
   buttons: (v) => {

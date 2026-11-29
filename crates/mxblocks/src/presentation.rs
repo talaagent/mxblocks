@@ -59,6 +59,7 @@ fn avatar_url(url: &str) -> bool {
 enum Layout {
     Default,
     CompactRow,
+    Chips,
 }
 
 #[derive(Deserialize)]
@@ -94,12 +95,40 @@ enum Icon {
 #[derive(Deserialize)]
 struct Field {
     #[serde(default, deserialize_with = "optional_present")]
+    tone: Option<Tone>,
+    #[serde(default, deserialize_with = "optional_present")]
     copyable: Option<bool>,
     icon: Option<Icon>,
 }
 
 #[derive(Deserialize)]
+struct CardTime {
+    at: Time,
+    #[serde(rename = "format")]
+    _format: TimeFormat,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum TimeFormat {
+    Relative,
+    Date,
+    Short,
+}
+#[derive(Deserialize)]
+struct LinkChip {
+    title: Option<String>,
+    url: Option<String>,
+}
+
+#[derive(Deserialize)]
 struct Presentation {
+    #[serde(rename = "type")]
+    kind: Option<String>,
+    #[serde(default, deserialize_with = "optional_present")]
+    time: Option<CardTime>,
+    #[serde(default, deserialize_with = "optional_present")]
+    expandable: Option<bool>,
+    sources: Option<Vec<LinkChip>>,
     #[serde(default, deserialize_with = "optional_present")]
     copyable: Option<bool>,
     #[serde(default, deserialize_with = "optional_present")]
@@ -165,6 +194,35 @@ pub(super) fn validate(object: &Map<String, Value>) -> Result<(), String> {
 fn validate_metadata(presentation: &Presentation) -> Result<(), String> {
     let bad = |field| format!("invalid presentation {field}");
     if presentation
+        .time
+        .as_ref()
+        .is_some_and(|time| !valid_time(&time.at))
+    {
+        return Err(bad("time"));
+    }
+    if matches!(presentation.layout, Some(Layout::Chips)) {
+        if presentation.kind.as_deref() != Some("sources") {
+            return Err(bad("chip layout requires sources"));
+        }
+        let sources = presentation
+            .sources
+            .as_ref()
+            .ok_or_else(|| bad("chip sources"))?;
+        if sources.is_empty()
+            || sources.len() > 10
+            || sources.iter().any(|source| {
+                !source
+                    .title
+                    .as_ref()
+                    .is_some_and(|title| bounded(title, 320))
+                    || source.url.as_ref().is_some_and(|url| !https_link(url))
+            })
+        {
+            return Err(bad("chip links"));
+        }
+    }
+
+    if presentation
         .preview_lines
         .is_some_and(|lines| !(1..=20).contains(&lines))
     {
@@ -197,14 +255,17 @@ fn validate_metadata(presentation: &Presentation) -> Result<(), String> {
     {
         return Err(bad("badge"));
     }
-    if (presentation.copyable == Some(true)
+    if (presentation.time.is_some()
+        || presentation.expandable.is_some()
+        || matches!(presentation.layout, Some(Layout::Chips))
+        || presentation.copyable == Some(true)
         || presentation.author.is_some()
         || presentation.badge.is_some()
         || presentation.preview_lines.is_some()
         || presentation.fields.as_ref().is_some_and(|fields| {
-            fields
-                .iter()
-                .any(|field| field.icon.is_some() || field.copyable == Some(true))
+            fields.iter().any(|field| {
+                field.icon.is_some() || field.copyable == Some(true) || field.tone.is_some()
+            })
         })
         || matches!(presentation.layout, Some(Layout::CompactRow)))
         && !presentation
@@ -220,6 +281,25 @@ fn validate_metadata(presentation: &Presentation) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+// Same absolute, credential-free URL policy as the CommonMark link target
+// validator in lib/markdown.ts, narrowed to HTTPS for link chips.
+fn https_link(value: &str) -> bool {
+    if value.len() > 2048
+        || value.chars().any(|character| {
+            character.is_control() || character.is_whitespace() || character == '\\'
+        })
+        || !value.to_ascii_lowercase().starts_with("https://")
+    {
+        return false;
+    }
+    url::Url::parse(value).is_ok_and(|url| {
+        url.scheme() == "https"
+            && url.host_str().is_some()
+            && url.username().is_empty()
+            && url.password().is_none()
+    })
 }
 
 #[cfg(test)]
@@ -360,5 +440,53 @@ mod tests {
             .insert("badge".into(), json!({"text":"Open"}));
         card.as_object_mut().unwrap().remove("fallback");
         assert!(validate(card.as_object().unwrap()).is_err());
+    }
+}
+
+#[cfg(test)]
+mod approved_tests {
+    use super::*;
+    use serde_json::json;
+    #[test]
+    fn link_chip_urls_are_https_absolute_credential_free_and_need_fallback() {
+        for url in [
+            "http://example.org/a",
+            "javascript:alert(1)",
+            "data:text/html,example",
+            "//example.org/a",
+            "https://user:pass@example.org/a",
+            "https://example.org\\@evil.example/a",
+        ] {
+            let wire = json!({"type":"sources","layout":"chips","sources":[{"title":"Example","url":url}],"fallback":"Example"});
+            assert!(validate(wire.as_object().unwrap()).is_err(), "{url}");
+        }
+        let mut wire = json!({"type":"sources","layout":"chips","sources":[{"title":"Example","url":"https://example.org/a"},{"title":"Plain label"}],"fallback":"Example Plain label"});
+        assert!(validate(wire.as_object().unwrap()).is_ok());
+        wire.as_object_mut().unwrap().remove("fallback");
+        assert!(validate(wire.as_object().unwrap()).is_err());
+    }
+    #[test]
+    fn times_tones_and_expansion_are_typed_and_degrade() {
+        for wire in [
+            json!({"type":"card","title":"Example","time":{"at":"2026-11-29T10:00:00Z","format":"short"},"fallback":"Example Nov 29"}),
+            json!({"type":"markdown","text":"Example","preview_lines":3,"expandable":false,"fallback":"Example"}),
+            json!({"type":"card","title":"Example","fields":[{"label":"Check","value":"Failed","tone":"negative"}],"fallback":"Check Failed"}),
+        ] {
+            assert!(validate(wire.as_object().unwrap()).is_ok());
+        }
+        for wire in [
+            json!({"time":{"at":"not a time","format":"date"},"fallback":"Example"}),
+            json!({"time":{"at":"2026-11-29","format":"script"},"fallback":"Example"}),
+            json!({"expandable":"false"}),
+            json!({"fields":[{"tone":"script"}]}),
+        ] {
+            assert!(validate(wire.as_object().unwrap()).is_err());
+        }
+        for legacy in [
+            json!({"type":"card","title":"Example","fallback":"Example Nov 29"}),
+            json!({"type":"markdown","text":"Example","fallback":"Example"}),
+        ] {
+            assert!(validate(legacy.as_object().unwrap()).is_ok());
+        }
     }
 }

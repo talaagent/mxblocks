@@ -5,6 +5,12 @@
 // cpd-theme-dark* class.
 
 export const CSS = `
+.mxblocks_linkChips { display:flex; flex-wrap:wrap; gap:8px; }
+.mxblocks_linkChip { border:1px solid var(--cpd-color-border-interactive-secondary,#ccc); border-radius:999px; padding:2px 8px; font-size:12px; color:inherit; text-decoration:none; }
+.mxblocks_field--positive { color:var(--cpd-color-text-success-primary,#16803c); }
+.mxblocks_field--negative { color:var(--cpd-color-text-critical-primary,#bd2828); }
+.mxblocks_field--warning { color:var(--cpd-color-text-warning-primary,#986300); }
+
 .mxblocks_markdownContent > :first-child { margin-top:0; }
 .mxblocks_markdownContent > :last-child { margin-bottom:0; }
 
