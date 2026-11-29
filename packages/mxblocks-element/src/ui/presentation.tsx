@@ -2,7 +2,13 @@ import { React } from "../react";
 import type { Author, Badge, Icon } from "../schema/presentation.ts";
 import { useMediaUrl } from "../matrix";
 
-function Avatar({ avatar }: { avatar: NonNullable<Author["avatar"]> }): React.JSX.Element | null {
+function Avatar({
+  avatar,
+  name,
+}: {
+  avatar: NonNullable<Author["avatar"]>;
+  name: string;
+}): React.JSX.Element | null {
   const [failed, setFailed] = React.useState(false);
   const source = React.useMemo(
     () => (avatar.url.startsWith("mxc://") ? { kind: "plain" as const, mxc: avatar.url } : null),
@@ -15,7 +21,7 @@ function Avatar({ avatar }: { avatar: NonNullable<Author["avatar"]> }): React.JS
     source !== null,
   );
   const url = source ? media.url : avatar.url;
-  if (failed || !url) return <AvatarFallback size={avatar.size} />;
+  if (failed || !url) return <AvatarFallback name={name} size={avatar.size} />;
   return (
     <img
       className="mxblocks_avatar"
@@ -33,7 +39,11 @@ export function AuthorView({ author }: { author: Author | null }): React.JSX.Ele
   if (!author) return null;
   return (
     <div className="mxblocks_author">
-      {author.avatar ? <Avatar avatar={author.avatar} /> : <AvatarFallback size={20} />}
+      {author.avatar ? (
+        <Avatar avatar={author.avatar} name={author.name} />
+      ) : (
+        <AvatarFallback name={author.name} size={20} />
+      )}
       <span>{author.name}</span>
       {author.at ? (
         <span className="mxblocks_muted">
@@ -102,25 +112,29 @@ export function FieldIcon({ icon }: { icon: Icon | null }): React.JSX.Element | 
   );
 }
 
-function AvatarFallback({ size }: { size: number }): React.JSX.Element {
+function AvatarFallback({ name, size }: { name: string; size: number }): React.JSX.Element {
+  let hash = 0;
+  for (const character of name.normalize("NFC").toLowerCase()) {
+    hash = (Math.imul(hash, 31) + (character.codePointAt(0) ?? 0)) >>> 0;
+  }
   return (
     <span
       className="mxblocks_avatarFallback"
+      data-avatar-tone={hash % 5}
       style={{ width: size, height: size }}
       aria-hidden="true"
     >
       <svg
-        viewBox="0 0 24 24"
-        width={size * 0.6}
-        height={size * 0.6}
+        viewBox="0 0 16 16"
+        width={size * 0.58}
+        height={size * 0.58}
         fill="none"
         stroke="currentColor"
-        strokeWidth="2"
+        strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       >
-        <circle cx="12" cy="8" r="5" />
-        <path d="M20 21a8 8 0 0 0-16 0" />
+        <path d="M10.5 5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM3 14v-1.5a5 5 0 0 1 10 0V14" />
       </svg>
     </span>
   );
