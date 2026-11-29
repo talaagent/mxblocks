@@ -125,18 +125,8 @@ function AvatarFallback({ name, size }: { name: string; size: number }): React.J
       style={{ width: size, height: size }}
       aria-hidden="true"
     >
-      <svg
-        viewBox="0 0 16 16"
-        width={size * 0.58}
-        height={size * 0.58}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M10.5 5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM3 14v-1.5a5 5 0 0 1 10 0V14" />
-      </svg>
+      {name.trim().split(/\s+/u).slice(0, 2).map((part) => Array.from(part)[0] ?? "").join("").toLocaleUpperCase()}
+
     </span>
   );
 }
