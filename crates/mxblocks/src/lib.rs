@@ -516,6 +516,7 @@ fn action_lists(m: &Map<String, Value>) -> Vec<(usize, Option<&Value>)> {
 /// and at most [`MAX_BLOCK_BYTES`] serialized.
 fn validate_display(m: &Map<String, Value>) -> Result<(), String> {
     let ty = m.get("type").and_then(Value::as_str).unwrap_or_default();
+    presentation::validate(m)?;
     let (_, fields) = DISPLAY_TYPES
         .iter()
         .find(|(n, _)| *n == ty)
@@ -2123,3 +2124,5 @@ mod markdown_tests {
         assert!(payload(&"a".repeat(MAX_MARKDOWN + 1)).validate().is_err());
     }
 }
+
+mod presentation;

@@ -3,6 +3,7 @@
 // nodes; links are parser-validated https URLs; images are mxc thumbnails
 // fetched with the access token into Blob URLs.
 
+import { AuthorView, BadgeView } from "./presentation";
 import { React } from "../react";
 import type {
   Card,
@@ -118,10 +119,12 @@ export function CardView({
     <span className="mxblocks_cardTitle">{card.title}</span>
   );
   return (
-    <div className={cx("mxblocks_card", wide ? "mxblocks_card--wide" : "mxblocks_card--tall")}>
+    <div className={cx("mxblocks_card", wide ? "mxblocks_card--wide" : "mxblocks_card--tall", card.layout === "compact-row" && "mxblocks_card--compact")}>
       {card.image ? <Thumb mxc={card.image} w={wide ? 72 : 200} h={wide ? 72 : 120} /> : null}
       <div className="mxblocks_cardBody">
+        <AuthorView author={card.author} />
         {title}
+        <BadgeView badge={card.badge} />
         {card.subtitle ? <span className="mxblocks_muted">{card.subtitle}</span> : null}
         {card.price || card.store || card.url ? (
           <span className="mxblocks_cardMeta">

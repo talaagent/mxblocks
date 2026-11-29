@@ -1,3 +1,4 @@
+import { AuthorView } from "./presentation";
 import { React } from "../react";
 import { sanitizeMarkdown, type MarkdownNode } from "../lib/markdown.ts";
 import type { MarkdownBlock } from "../schema/index.ts";
@@ -20,5 +21,5 @@ function renderNodes(nodes: MarkdownNode[]): React.ReactNode[] {
 
 /** The sanitizer produces text nodes and fixed HTML tags, never raw HTML. */
 export function Markdown({ block }: { block: MarkdownBlock }): React.JSX.Element {
-  return <div className="mxblocks_markdown">{renderNodes(sanitizeMarkdown(block.text) ?? [])}</div>;
+  return <div className="mxblocks_markdown"><AuthorView author={block.author} />{renderNodes(sanitizeMarkdown(block.text) ?? [])}</div>;
 }

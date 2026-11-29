@@ -1,3 +1,4 @@
+import { parseAuthor, parseBadge, type Author, type Badge } from "./presentation.ts";
 import { MAX_MARKDOWN } from "../lib/markdown.ts";
 // Block types and their parsers. One parser per `type`; each returns a fully
 // normalised block or null (block skipped). Shapes, limits and render rules
@@ -234,6 +235,9 @@ export interface Field {
   value: string;
 }
 export interface Card {
+  layout: "default" | "compact-row";
+  author: Author | null;
+  badge: Badge | null;
   title: string;
   subtitle: string | null;
   url: string | null;
@@ -276,6 +280,9 @@ function parseCard(v: unknown, maxActions: number): Card | null {
   const price = scalar(v.price, LIMITS.labelChars);
   return {
     title,
+    layout: v.layout === "compact-row" ? "compact-row" : "default",
+    author: parseAuthor(v.author),
+    badge: parseBadge(v.badge),
     subtitle: line(v.subtitle, LIMITS.lineChars),
     url: httpsUrl(v.url),
     image: mxcUri(v.image),
@@ -582,6 +589,7 @@ function parseTracker(v: Record<string, unknown>): TrackerBlock | null {
 // ---------------------------------------------------------------- union + dispatch
 
 export interface MarkdownBlock {
+  author: Author | null;
   type: "markdown";
   text: string;
 }
@@ -631,7 +639,7 @@ const PARSERS: Record<BlockType, Parser> = {
     typeof value.text === "string" &&
     value.text.trim() &&
     Array.from(value.text).length <= MAX_MARKDOWN
-      ? { type: "markdown", text: value.text }
+      ? { type: "markdown", text: value.text, author: parseAuthor(value.author) }
       : null,
   buttons: (v) => {
     const buttons = list(v.buttons, LIMITS.buttonsPerBlock, parseButton);

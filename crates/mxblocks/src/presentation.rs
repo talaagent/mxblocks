@@ -1,0 +1,170 @@
+//! Additive presentation metadata. Legacy renderers ignore it; senders supply fallback text.
+use alloc::{format, string::String};
+use serde::Deserialize;
+use serde_json::{Map, Value};
+
+#[derive(Deserialize)]
+struct Author {
+    name: String,
+    detail: Option<String>,
+    avatar: Option<Avatar>,
+}
+#[derive(Deserialize)]
+struct Avatar {
+    url: String,
+    #[serde(default = "avatar_size")]
+    size: u16,
+}
+fn avatar_size() -> u16 {
+    32
+}
+#[derive(Deserialize)]
+struct Badge {
+    text: String,
+    tone: Option<String>,
+}
+fn bounded(text: &str, cap: usize) -> bool {
+    !text.trim().is_empty() && text.chars().count() <= cap
+}
+
+/// Credential-free HTTPS or a bounded Matrix content URI; no data, SVG, or inline content.
+fn avatar_url(url: &str) -> bool {
+    if url.len() > 2048
+        || url.chars().any(|character| {
+            character.is_whitespace() || character.is_control() || character == '\\'
+        })
+    {
+        return false;
+    }
+    if let Some(rest) = url.strip_prefix("mxc://") {
+        return url.len() <= 255
+            && rest.split_once('/').is_some_and(|(host, media)| {
+                !host.is_empty()
+                    && host
+                        .bytes()
+                        .all(|byte| byte.is_ascii_alphanumeric() || b".:-[]".contains(&byte))
+                    && !media.is_empty()
+                    && media
+                        .bytes()
+                        .all(|byte| byte.is_ascii_alphanumeric() || b"_-".contains(&byte))
+            });
+    }
+    url.strip_prefix("https://").is_some_and(|rest| {
+        let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
+        !authority.is_empty()
+            && !authority.contains('@')
+            && authority
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || b".:-[]".contains(&byte))
+    })
+}
+
+pub(super) fn validate(object: &Map<String, Value>) -> Result<(), String> {
+    let bad = |field| format!("invalid presentation {field}");
+    if let Some(layout) = object.get("layout")
+        && object.get("type").and_then(Value::as_str) == Some("card")
+        && !matches!(layout.as_str(), Some("default" | "compact-row"))
+    {
+        return Err(bad("layout"));
+    }
+    if let Some(value) = object.get("author") {
+        let author: Author = serde_json::from_value(value.clone()).map_err(|_| bad("author"))?;
+        if !bounded(&author.name, 120)
+            || author
+                .detail
+                .as_ref()
+                .is_some_and(|detail| !bounded(detail, 200))
+        {
+            return Err(bad("author text"));
+        }
+        if author
+            .avatar
+            .is_some_and(|avatar| !avatar_url(&avatar.url) || !(1..=64).contains(&avatar.size))
+        {
+            return Err(bad("avatar (mxc/https, size 1..64)"));
+        }
+    }
+    if let Some(value) = object.get("badge") {
+        let badge: Badge = serde_json::from_value(value.clone()).map_err(|_| bad("badge"))?;
+        if !bounded(&badge.text, 80)
+            || badge.tone.as_ref().is_some_and(|tone| {
+                !matches!(
+                    tone.as_str(),
+                    "neutral" | "positive" | "warning" | "negative"
+                )
+            })
+        {
+            return Err(bad("badge"));
+        }
+    }
+    if (object.contains_key("author")
+        || object.contains_key("badge")
+        || object.get("layout").and_then(Value::as_str) == Some("compact-row"))
+        && !object
+            .get("fallback")
+            .and_then(Value::as_str)
+            .is_some_and(|text| bounded(text, 500))
+    {
+        return Err(bad("fallback required"));
+    }
+    if let Some(cards) = object.get("cards").and_then(Value::as_array) {
+        for card in cards {
+            if let Some(card) = card.as_object() {
+                validate(card)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    #[test]
+    fn avatar_schemes_credentials_and_size_are_bounded() {
+        for url in ["https://example.org/avatar.png", "mxc://example.org/media"] {
+            assert!(avatar_url(url));
+        }
+        for url in [
+            "http://example.org/a",
+            "data:image/svg+xml,example",
+            "javascript:example",
+            "https://user:pass@example.org/a",
+            "https://example.org\\@evil.org/a",
+            "mxc://example.org/../a",
+        ] {
+            assert!(!avatar_url(url), "{url}");
+        }
+        for size in [0, 65, 65535] {
+            assert!(validate(json!({"author":{"name":"Example","avatar":{"url":"https://example.org/a","size":size}},"fallback":"Example"}).as_object().unwrap()).is_err());
+        }
+        assert!(!avatar_url(&format!(
+            "https://example.org/{}",
+            "x".repeat(2048)
+        )));
+    }
+    #[test]
+    fn additive_metadata_requires_text_fallback_and_legacy_shape_survives() {
+        let mut card = json!({"type":"card","title":"Example","layout":"compact-row","badge":{"text":"Open"},"author":{"name":"Example"},"fallback":"Example — Open — Example"});
+        assert!(validate(card.as_object().unwrap()).is_ok());
+        let original: crate::Rich =
+            serde_json::from_value(json!({"v":1,"blocks":[card.clone()]})).unwrap();
+        assert!(original.validate().is_ok());
+        for key in ["layout", "badge", "author"] {
+            card.as_object_mut().unwrap().remove(key);
+        }
+        let legacy: crate::Rich =
+            serde_json::from_value(json!({"v":1,"blocks":[card.clone()]})).unwrap();
+        assert!(legacy.validate().is_ok());
+        assert_eq!(
+            card.get("fallback"),
+            Some(&json!("Example — Open — Example"))
+        );
+        card.as_object_mut()
+            .unwrap()
+            .insert("badge".into(), json!({"text":"Open"}));
+        card.as_object_mut().unwrap().remove("fallback");
+        assert!(validate(card.as_object().unwrap()).is_err());
+    }
+}
