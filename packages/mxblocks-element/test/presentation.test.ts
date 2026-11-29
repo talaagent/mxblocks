@@ -71,6 +71,6 @@ test("closed field icons preserve label/value for old renderers and fallback", (
 });
 
  test("author time refuses numeric text and out of range values", () => {
-  for (const at of ["09:00:00", "946684800000", "1999-12-31", "2200-01-01", 946684799999, 7258118400000])
+  for (const at of ["09:00:00", String(946_684_800_000), "1999-12-31", "2200-01-01", 946_684_799_999, 7_258_118_400_000])
     assert.equal(parseAuthor({name:"Example",at})?.at,null);
  });
