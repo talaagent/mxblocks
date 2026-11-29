@@ -5,6 +5,32 @@
 // cpd-theme-dark* class.
 
 export const CSS = `
+.mxblocks_linkChips { display:flex; flex-wrap:wrap; gap:8px; }
+.mxblocks_linkChip { border:1px solid var(--cpd-color-border-interactive-secondary,#ccc); border-radius:999px; padding:2px 8px; font-size:12px; color:inherit; text-decoration:none; }
+.mxblocks_field--positive { color:var(--cpd-color-text-success-primary,#16803c); }
+.mxblocks_field--negative { color:var(--cpd-color-text-critical-primary,#bd2828); }
+.mxblocks_field--warning { color:var(--cpd-color-text-warning-primary,#986300); }
+
+.mxblocks_markdownContent > :first-child { margin-top:0; }
+.mxblocks_markdownContent > :last-child { margin-bottom:0; }
+
+.mxblocks_avatarFallback { display:inline-flex; flex-shrink:0; align-items:center; justify-content:center; border-radius:50%; background:var(--cpd-color-bg-subtle-primary,#eee); font-size:10px; }
+
+.mxblocks_expand { padding:4px 0; min-height:32px; border:0; background:none; color:var(--cpd-color-text-secondary); font:inherit; cursor:pointer; }
+ .mxblocks_expand:hover { text-decoration:underline; text-underline-offset:2px; }
+.mxblocks_fieldIcon--urgent { color:var(--cpd-color-text-critical-primary,#bd2828); font-weight:700; }
+.mxblocks_fieldIcon { display:inline-block; vertical-align:middle; margin-right:6px; }
+
+.mxblocks_author { display:flex; align-items:center; gap:8px; font-size:12px; margin-bottom:8px; }
+.mxblocks_avatar { border-radius:50%; object-fit:cover; max-width:64px; max-height:64px; }
+.mxblocks_status { align-self:flex-start; display:inline-flex; border-radius:12px; padding:2px 8px; font-size:12px; border:1px solid currentColor; background:transparent; line-height:16px; }
+.mxblocks_status--positive { color:var(--cpd-color-text-success-primary,#16803c); }
+.mxblocks_status--warning { color:var(--cpd-color-text-warning-primary,#986300); }
+.mxblocks_status--negative { color:var(--cpd-color-text-critical-primary,#bd2828); }
+.mxblocks .mxblocks_card.mxblocks_card--compact { border:0; padding:0; background:transparent; }
+.mxblocks .mxblocks_card--compact .mxblocks_fields { display:grid; grid-template-columns:auto 1fr; gap:8px 12px; }
+.mxblocks_card--compact .mxblocks_fields dt { color:var(--cpd-color-text-secondary,#777); }
+
 .mxblocks {
   --mxblocks-s1: #2a78d6; --mxblocks-s2: #eb6834; --mxblocks-s3: #1baf7a;
   --mxblocks-s4: #eda100; --mxblocks-s5: #e87ba4; --mxblocks-s6: #008300;

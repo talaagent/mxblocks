@@ -1457,3 +1457,50 @@ Bust caches on rebuild with a query string, e.g.
   use `noopener noreferrer`. No images, embedded content or script execution.
 - Older renderers treat this as an unknown block and show its `fallback` when
   provided, otherwise drop it, as for every unknown block.
+
+### Additive presentation metadata
+
+Cards may carry `layout: "compact-row"` (a wrapping, borderless compact field row;
+absent or `"default"` retains the normal card) and `badge: {text, tone?}`. Badge
+text is plain text, 1–80 characters; tone is `neutral` (default), `positive`,
+`warning`, or `negative`. A badge conveys status or a short label, never an action.
+
+Cards and Markdown blocks may carry `author: {name, detail?, avatar?}`. Name is
+plain text, 1–120 characters; optional detail is plain text, 1–200 characters.
+An avatar is `{url, size?}`: only Matrix `mxc://` content URLs, at most 255 bytes. The validator enforces an
+integer square display size of 1–64 CSS pixels (default 32). This is a display
+size cap, not a claim to bound remote resource transfer bytes. Remote URLs are rehosted by the sender. Errors preserve the author's name. Matrix images
+use the existing authenticated thumbnail resolver. All images have empty alt
+text because the adjacent name supplies the accessible identity.
+
+All three additions require an explicit nonblank plain-text `fallback` (up to
+500 characters) that includes the meaningful status/author text. Senders must
+also keep meaningful status/author text in existing card subtitle/fields, and in
+the message body fallback. Older renderers ignore unknown metadata and retain
+those fields. Clients treating a block version as unknown show its fallback.
+Text fallbacks never depend on loading an avatar or interpreting the layout hint.
+The schema contains no application/provider-specific semantics.
+
+Author metadata additionally accepts `at` using the existing Time wire grammar
+(epoch milliseconds or an ISO string). The renderer uses the viewer's time zone:
+a short clock today, otherwise a short month/day, with an absolute local tooltip.
+Keep a readable date in `author.detail` and the text fallback for older clients;
+new renderers use `at` in preference to that textual detail.
+
+Markdown may carry `preview_lines` (integer 1–20). It starts clamped, with a local,
+one-way **Show more** expansion. This never invokes an action or network source.
+Old renderers show the full Markdown; the plain-text fallback contains the full
+meaningful description.
+
+Card fields may carry an `icon` from the closed generic icon catalogue. Its first
+members are `signal-0` through `signal-4`. Icons use fixed local geometry, never
+wire SVG/HTML or remote content. Old renderers retain the field's label/value;
+the text fallback must convey their meaning without the icon. `preview_lines`
+and fields using icons require the same explicit nonblank fallback as the other
+presentation metadata. These additions use the existing presentation changeset.
+
+The closed field `icon` enum also includes `urgent`, rendered as a danger-toned exclamation mark. Legacy clients retain the field label/value and block fallback.
+
+Code blocks and card fields accept optional boolean `copyable` (default false). It copies exactly the displayed code/value using navigator.clipboard, with an accessible Copy label, no network or prompt. Supply meaningful text fallback; old renderers ignore the flag and retain the text.
+
+Generic presentation additions: card fields may set `tone` to the existing neutral/positive/warning/negative enum. A card may set `time: {at: Time, format: "relative" | "date" | "short"}`; display uses the viewer's time zone and an absolute YYYY-MM-DD HH:mm tooltip. Markdown `expandable` defaults true; false keeps a preview clamp static. Sources may set `layout: "chips"`; entries are plain titles with an optional credential-free absolute HTTPS URL. Linked chips reuse the Markdown link validator narrowed to HTTPS and open with target=_blank and rel=noopener noreferrer. Text-only chips have no anchor/action. Explicit meaningful fallback is required for these additions. Existing renderers retain field/text/link data and the text fallback; unknown-version blocks use fallback. No provider-specific shape or executable mapping is introduced.

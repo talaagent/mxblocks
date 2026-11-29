@@ -1,8 +1,10 @@
+import { linkTarget } from "../lib/markdown.ts";
 // Display blocks: sources, card(s), progress, details, code, diff, countdown,
 // event, place, ticker, weather, tracker. All payload text is rendered as React text
 // nodes; links are parser-validated https URLs; images are mxc thumbnails
 // fetched with the access token into Blob URLs.
 
+import { CardTimeView, AuthorView, BadgeView, FieldIcon } from "./presentation";
 import { React } from "../react";
 import type {
   Card,
@@ -42,17 +44,35 @@ import { CopyButton, ExtLink, cx, download, useNearViewport, useNow } from "./ut
 // ---------------------------------------------------------------- sources
 
 export function Sources({ block }: { block: SourcesBlock }): React.JSX.Element {
+  if (block.layout === "chips")
+    return (
+      <div className="mxblocks_linkChips">
+        {block.sources.map((source, index) =>
+          source.url && linkTarget(source.url, true) ? (
+            <ExtLink key={index} href={source.url} className="mxblocks_linkChip">
+              {source.title}
+            </ExtLink>
+          ) : (
+            <span key={index} className="mxblocks_linkChip">
+              {source.title}
+            </span>
+          ),
+        )}
+      </div>
+    );
   return (
     <div className="mxblocks_sources">
-      {block.sources.map((s, i) => (
-        <ExtLink key={i} href={s.url} className="mxblocks_source" title={`${s.title}\n${s.url}`}>
-          <span className="mxblocks_badge" aria-hidden="true">
-            {badgeLetter(s.url)}
-          </span>
-          <span className="mxblocks_sourceTitle">{s.title}</span>
-          <span className="mxblocks_muted">{domain(s.url)}</span>
-        </ExtLink>
-      ))}
+      {block.sources.map((s, i) =>
+        s.url ? (
+          <ExtLink key={i} href={s.url} className="mxblocks_source" title={`${s.title}\n${s.url}`}>
+            <span className="mxblocks_badge" aria-hidden="true">
+              {badgeLetter(s.url)}
+            </span>
+            <span className="mxblocks_sourceTitle">{s.title}</span>
+            <span className="mxblocks_muted">{domain(s.url)}</span>
+          </ExtLink>
+        ) : null,
+      )}
     </div>
   );
 }
@@ -118,10 +138,24 @@ export function CardView({
     <span className="mxblocks_cardTitle">{card.title}</span>
   );
   return (
-    <div className={cx("mxblocks_card", wide ? "mxblocks_card--wide" : "mxblocks_card--tall")}>
+    <div
+      className={cx(
+        "mxblocks_card",
+        wide ? "mxblocks_card--wide" : "mxblocks_card--tall",
+        card.layout === "compact-row" && "mxblocks_card--compact",
+      )}
+    >
       {card.image ? <Thumb mxc={card.image} w={wide ? 72 : 200} h={wide ? 72 : 120} /> : null}
       <div className="mxblocks_cardBody">
-        {title}
+        <AuthorView author={card.author} />
+        {card.time ? (
+          <span className="mxblocks_cardHeading">
+            {title} · <CardTimeView time={card.time} />
+          </span>
+        ) : (
+          title
+        )}
+        <BadgeView badge={card.badge} />
         {card.subtitle ? <span className="mxblocks_muted">{card.subtitle}</span> : null}
         {card.price || card.store || card.url ? (
           <span className="mxblocks_cardMeta">
@@ -134,7 +168,11 @@ export function CardView({
             {card.fields.map((f, i) => (
               <React.Fragment key={i}>
                 <dt>{f.label}</dt>
-                <dd>{f.value}</dd>
+                <dd className={f.tone ? `mxblocks_field--${f.tone}` : undefined}>
+                  <FieldIcon icon={f.icon ?? null} />
+                  {f.value}
+                  {f.copyable ? <CopyButton text={f.value} label={`Copy ${f.label}`} /> : null}
+                </dd>
               </React.Fragment>
             ))}
           </dl>
@@ -249,11 +287,13 @@ function CodeFrame({
   label,
   copy,
   truncated,
+  copyable = true,
   children,
 }: {
   label: string;
   copy: string;
   truncated: boolean;
+  copyable?: boolean;
   children?: React.ReactNode;
 }): React.JSX.Element {
   return (
@@ -261,7 +301,7 @@ function CodeFrame({
       <div className="mxblocks_head">
         <span className="mxblocks_mono mxblocks_muted">{label}</span>
         {truncated ? <span className="mxblocks_muted">(truncated)</span> : null}
-        <CopyButton text={copy} />
+        {copyable ? <CopyButton text={copy} label="Copy code" /> : null}
       </div>
       <pre>{children}</pre>
     </div>
@@ -273,6 +313,7 @@ export function Code({ block }: { block: CodeBlock }): React.JSX.Element {
   if (block.language === "diff")
     return (
       <Diff
+        copyable={block.copyable === true}
         block={{
           type: "diff",
           filename: block.filename,
@@ -282,13 +323,24 @@ export function Code({ block }: { block: CodeBlock }): React.JSX.Element {
       />
     );
   return (
-    <CodeFrame label={label} copy={block.code} truncated={block.truncated}>
+    <CodeFrame
+      label={label}
+      copy={block.code}
+      truncated={block.truncated}
+      copyable={block.copyable === true}
+    >
       <code>{block.code}</code>
     </CodeFrame>
   );
 }
 
-export function Diff({ block }: { block: DiffBlock }): React.JSX.Element {
+export function Diff({
+  block,
+  copyable = true,
+}: {
+  block: DiffBlock;
+  copyable?: boolean;
+}): React.JSX.Element {
   const lines = block.diff.split("\n");
   const add = lines.filter((l) => l.startsWith("+") && !l.startsWith("+++")).length;
   const del = lines.filter((l) => l.startsWith("-") && !l.startsWith("---")).length;
@@ -296,6 +348,7 @@ export function Diff({ block }: { block: DiffBlock }): React.JSX.Element {
     <CodeFrame
       label={`${block.filename ?? "diff"}  +${add} −${del}`}
       copy={block.diff}
+      copyable={copyable}
       truncated={block.truncated}
     >
       <code>
