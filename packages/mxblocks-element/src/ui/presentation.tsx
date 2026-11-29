@@ -125,8 +125,13 @@ function AvatarFallback({ name, size }: { name: string; size: number }): React.J
       style={{ width: size, height: size }}
       aria-hidden="true"
     >
-      {name.trim().split(/\s+/u).slice(0, 2).map((part) => Array.from(part)[0] ?? "").join("").toLocaleUpperCase()}
-
+      {name
+        .trim()
+        .split(/\s+/u)
+        .slice(0, 2)
+        .map((part) => Array.from(part)[0] ?? "")
+        .join("")
+        .toLocaleUpperCase()}
     </span>
   );
 }
