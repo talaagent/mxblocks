@@ -4,12 +4,12 @@ import { parseAuthor, parseBadge } from "../src/schema/presentation.ts";
 import { parseBlock } from "../src/schema/index.ts";
 
 test("avatar projection rejects injected schemes, credentials and oversized dimensions", () => {
-  for (const url of ["javascript:example", "data:image/svg+xml,example", "http://example.org/a", "https://user:pass@example.org/a", "mxc://example.org/../a"]) {
+  for (const url of ["https://example.org/a", "//example.org/a", "javascript:example", "data:image/svg+xml,example", "http://example.org/a", "https://user:pass@example.org/a", "mxc://example.org/../a"]) {
     assert.equal(parseAuthor({ name: "Example", avatar: { url } })?.avatar, null);
   }
-  for (const size of [0, 65, 1.5, -1]) assert.equal(parseAuthor({name:"Example",avatar:{url:"https://example.org/a",size}})?.avatar,null);
+  for (const size of [0, 65, 1.5, -1]) assert.equal(parseAuthor({name:"Example",avatar:{url:"mxc://example.org/a",size}})?.avatar,null);
   assert.equal(parseAuthor({name:"Example",avatar:{url:"https://example.org/"+"a".repeat(2048)}})?.avatar,null);
-  for (const url of ["https://example.org/a", "mxc://example.org/a"]) assert.equal(parseAuthor({name:"Example",avatar:{url,size:64}})?.avatar?.size,64);
+  for (const url of ["mxc://example.org/a"]) assert.equal(parseAuthor({name:"Example",avatar:{url,size:64}})?.avatar?.size,64);
 });
 
 test("metadata stays text and old card renderers retain their original fields and fallback", () => {
@@ -69,3 +69,8 @@ test("closed field icons preserve label/value for old renderers and fallback", (
   const unknown=parseBlock({type:"card",title:"Example",fields:[{label:"Level",value:"High",icon:"<svg>"}]});
   assert.equal(unknown?.type === "card" && unknown.fields[0].icon,undefined);
 });
+
+ test("author time refuses numeric text and out of range values", () => {
+  for (const at of ["09:00:00", "946684800000", "1999-12-31", "2200-01-01", 946684799999, 7258118400000])
+    assert.equal(parseAuthor({name:"Example",at})?.at,null);
+ });

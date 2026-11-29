@@ -1,4 +1,4 @@
-import { httpsUrl, isObj, line, mxcUri, timestamp } from "./common.ts";
+import { isObj, line, mxcUri, timestamp } from "./common.ts";
 
 export const MAX_AVATAR_SIZE = 64;
 export interface Author {
@@ -19,7 +19,7 @@ export function parseAuthor(value: unknown): Author | null {
   if (!name) return null;
   let avatar: Author["avatar"] = null;
   if (isObj(value.avatar)) {
-    const url = mxcUri(value.avatar.url) ?? httpsUrl(value.avatar.url);
+    const url = mxcUri(value.avatar.url);
     const size = value.avatar.size ?? 32;
     if (
       url &&
@@ -30,7 +30,15 @@ export function parseAuthor(value: unknown): Author | null {
     )
       avatar = { url, size };
   }
-  return { name, at: timestamp(value.at), detail: line(value.detail, 200), avatar };
+  return {
+    name,
+    at:
+      typeof value.at === "string" && !/^\d{4}-\d{2}-\d{2}/.test(value.at)
+        ? null
+        : timestamp(value.at),
+    detail: line(value.detail, 200),
+    avatar,
+  };
 }
 export function parseBadge(value: unknown): Badge | null {
   if (!isObj(value)) return null;

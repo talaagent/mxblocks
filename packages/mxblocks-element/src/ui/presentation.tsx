@@ -1,3 +1,4 @@
+import { mxcUri } from "../schema/common.ts";
 import { React } from "../react";
 import type { Author, Badge, Icon } from "../schema/presentation.ts";
 import { useMediaUrl } from "../matrix";
@@ -11,7 +12,7 @@ function Avatar({
 }): React.JSX.Element | null {
   const [failed, setFailed] = React.useState(false);
   const source = React.useMemo(
-    () => (avatar.url.startsWith("mxc://") ? { kind: "plain" as const, mxc: avatar.url } : null),
+    () => (mxcUri(avatar.url) ? { kind: "plain" as const, mxc: avatar.url } : null),
     [avatar.url],
   );
   const media = useMediaUrl(
@@ -20,7 +21,7 @@ function Avatar({
     { w: avatar.size, h: avatar.size },
     source !== null,
   );
-  const url = source ? media.url : avatar.url;
+  const url = source ? media.url : null;
   if (failed || !url) return <AvatarFallback name={name} size={avatar.size} />;
   return (
     <img

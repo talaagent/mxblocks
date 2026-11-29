@@ -29,7 +29,7 @@ fn bounded(text: &str, cap: usize) -> bool {
     !text.trim().is_empty() && text.chars().count() <= cap
 }
 
-/// Credential-free HTTPS or a bounded Matrix content URI; no data, SVG, or inline content.
+/// A bounded Matrix content URI; remote URLs never reach an image sink.
 fn avatar_url(url: &str) -> bool {
     if url.len() > 2048
         || url.chars().any(|character| {
@@ -51,14 +51,7 @@ fn avatar_url(url: &str) -> bool {
                         .all(|byte| byte.is_ascii_alphanumeric() || b"_-".contains(&byte))
             });
     }
-    url.strip_prefix("https://").is_some_and(|rest| {
-        let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
-        !authority.is_empty()
-            && !authority.contains('@')
-            && authority
-                .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || b".:-[]".contains(&byte))
-    })
+    false
 }
 
 #[derive(Deserialize)]
@@ -123,6 +116,41 @@ fn optional_present<'de, Data: Deserialize<'de>, Deserializer: serde::Deserializ
     Data::deserialize(deserializer).map(Some)
 }
 
+fn valid_time(at: &Time) -> bool {
+    const MIN: i64 = 946_684_800_000;
+    const MAX: i64 = 7_258_118_400_000;
+    match at {
+        Time::Number(number) => number
+            .as_f64()
+            .is_some_and(|millis| (946_684_800_000.0..7_258_118_400_000.0).contains(&millis)),
+        Time::Text(text) => {
+            if text.len() > 40
+                || text
+                    .get(..10)
+                    .is_none_or(|date| date.parse::<jiff::civil::Date>().is_err())
+            {
+                return false;
+            }
+            let timestamp = text
+                .parse::<jiff::Timestamp>()
+                .ok()
+                .or_else(|| {
+                    text.parse::<jiff::civil::DateTime>()
+                        .ok()
+                        .and_then(|datetime| datetime.to_zoned(jiff::tz::TimeZone::UTC).ok())
+                        .map(|zoned| zoned.timestamp())
+                })
+                .or_else(|| {
+                    text.parse::<jiff::civil::Date>()
+                        .ok()
+                        .and_then(|date| date.at(0, 0, 0, 0).to_zoned(jiff::tz::TimeZone::UTC).ok())
+                        .map(|zoned| zoned.timestamp())
+                });
+            timestamp.is_some_and(|timestamp| (MIN..MAX).contains(&timestamp.as_millisecond()))
+        }
+    }
+}
+
 pub(super) fn validate(object: &Map<String, Value>) -> Result<(), String> {
     let presentation: Presentation = serde_json::from_value(Value::Object(object.clone()))
         .map_err(|error| format!("invalid presentation metadata: {error}"))?;
@@ -138,10 +166,7 @@ fn validate_metadata(presentation: &Presentation) -> Result<(), String> {
         return Err(bad("preview_lines (1..20)"));
     }
     if let Some(author) = &presentation.author {
-        if author.at.as_ref().is_some_and(|at| match at {
-            Time::Number(number) => number.as_f64().is_none(),
-            Time::Text(text) => !bounded(text, 64),
-        }) {
+        if author.at.as_ref().is_some_and(|at| !valid_time(at)) {
             return Err(bad("author.at"));
         }
         if !bounded(&author.name, 120)
@@ -157,7 +182,7 @@ fn validate_metadata(presentation: &Presentation) -> Result<(), String> {
             .as_ref()
             .is_some_and(|avatar| !avatar_url(&avatar.url) || !(1..=64).contains(&avatar.size))
         {
-            return Err(bad("avatar (mxc/https, size 1..64)"));
+            return Err(bad("avatar (mxc, size 1..64)"));
         }
     }
     if presentation
@@ -195,6 +220,33 @@ mod tests {
     use super::*;
     use serde_json::json;
     #[test]
+    fn author_time_requires_iso_date_or_bounded_milliseconds() {
+        for value in [
+            json!(946_684_800_000_i64),
+            json!(7_258_118_399_999_i64),
+            json!("2000-01-01"),
+            json!("2026-11-29T09:00:00Z"),
+            json!("2026-11-29T09:00:00+08:00"),
+        ] {
+            let time: Time = serde_json::from_value(value).unwrap();
+            assert!(valid_time(&time));
+        }
+        for value in [
+            json!(946_684_799_999_i64),
+            json!(7_258_118_400_000_i64),
+            json!("2200-01-01"),
+            json!("1999-12-31T23:59:59Z"),
+            json!("09:00:00"),
+            json!("946684800000"),
+            json!("2026-02-30"),
+            json!("not a date"),
+        ] {
+            let time: Time = serde_json::from_value(value).unwrap();
+            assert!(!valid_time(&time));
+        }
+    }
+
+    #[test]
     fn approved_fields_are_typed_bounded_and_need_fallback() {
         for value in [
             json!({"type":"card","title":"Example","author":{"name":"Example","detail":"Nov 29","at":"2026-11-29T09:00:00Z"},"fallback":"Example Nov 29"}),
@@ -231,10 +283,10 @@ mod tests {
 
     #[test]
     fn avatar_schemes_credentials_and_size_are_bounded() {
-        for url in ["https://example.org/avatar.png", "mxc://example.org/media"] {
-            assert!(avatar_url(url));
-        }
+        assert!(avatar_url("mxc://example.org/media"));
         for url in [
+            "https://example.org/avatar.png",
+            "//example.org/avatar.png",
             "http://example.org/a",
             "data:image/svg+xml,example",
             "javascript:example",
@@ -243,9 +295,11 @@ mod tests {
             "mxc://example.org/../a",
         ] {
             assert!(!avatar_url(url), "{url}");
+            let payload: crate::Rich = serde_json::from_value(json!({"v":1,"blocks":[{"type":"card","title":"Example","author":{"name":"Example","avatar":{"url":url}},"fallback":"Example"}]})).unwrap();
+            assert!(payload.validate().is_err(), "{url}");
         }
         for size in [0, 65, 65535] {
-            assert!(validate(json!({"author":{"name":"Example","avatar":{"url":"https://example.org/a","size":size}},"fallback":"Example"}).as_object().unwrap()).is_err());
+            assert!(validate(json!({"author":{"name":"Example","avatar":{"url":"mxc://example.org/a","size":size}},"fallback":"Example"}).as_object().unwrap()).is_err());
         }
         assert!(!avatar_url(&format!(
             "https://example.org/{}",

@@ -18,6 +18,7 @@ default = ["std"]
 std = ["serde/std", "serde_json/std"]
 
 [dependencies]
+jiff = { version = "0.2", default-features = false, features = ["alloc"] }
 serde.workspace = true
 serde_json.workspace = true
 

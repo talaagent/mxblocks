@@ -1467,11 +1467,9 @@ text is plain text, 1–80 characters; tone is `neutral` (default), `positive`,
 
 Cards and Markdown blocks may carry `author: {name, detail?, avatar?}`. Name is
 plain text, 1–120 characters; optional detail is plain text, 1–200 characters.
-An avatar is `{url, size?}`: only credential-free absolute HTTPS or Matrix
-`mxc://` content URLs, at most 2048 bytes (mxc: 255). The validator enforces an
+An avatar is `{url, size?}`: only Matrix `mxc://` content URLs, at most 255 bytes. The validator enforces an
 integer square display size of 1–64 CSS pixels (default 32). This is a display
-size cap, not a claim to bound remote resource transfer bytes. HTTPS images use
-no referrer; errors omit the image and preserve the author's name. Matrix images
+size cap, not a claim to bound remote resource transfer bytes. Remote URLs are rehosted by the sender. Errors preserve the author's name. Matrix images
 use the existing authenticated thumbnail resolver. All images have empty alt
 text because the adjacent name supplies the accessible identity.
 
