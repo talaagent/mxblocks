@@ -11,6 +11,8 @@ export const CSS = `
 .mxblocks_avatarFallback { display:inline-flex; flex-shrink:0; align-items:center; justify-content:center; border-radius:50%; background:var(--cpd-color-bg-subtle-primary,#eee); font-size:10px; }
 
 .mxblocks_expand { padding:4px 0; min-height:32px; border:0; background:none; color:var(--cpd-color-text-secondary); font:inherit; cursor:pointer; }
+ .mxblocks_expand:hover { text-decoration:underline; text-underline-offset:2px; }
+.mxblocks_fieldIcon--urgent { color:var(--cpd-color-text-critical-primary,#bd2828); font-weight:700; }
 .mxblocks_fieldIcon { display:inline-block; vertical-align:middle; margin-right:6px; }
 
 .mxblocks_author { display:flex; align-items:center; gap:8px; font-size:12px; margin-bottom:8px; }
