@@ -5,6 +5,9 @@
 // cpd-theme-dark* class.
 
 export const CSS = `
+.mxblocks_markdownContent > :first-child { margin-top:0; }
+.mxblocks_markdownContent > :last-child { margin-bottom:0; }
+
 .mxblocks_avatarFallback { display:inline-flex; flex-shrink:0; align-items:center; justify-content:center; border-radius:50%; background:var(--cpd-color-bg-subtle-primary,#eee); font-size:10px; }
 
 .mxblocks_expand { padding:4px 0; min-height:32px; border:0; background:none; color:var(--cpd-color-text-secondary); font:inherit; cursor:pointer; }

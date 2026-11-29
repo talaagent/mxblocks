@@ -38,7 +38,9 @@ export function Markdown({ block }: { block: MarkdownBlock }): React.JSX.Element
             : undefined
         }
       >
-        {renderNodes(sanitizeMarkdown(block.text) ?? [])}
+        <div className="mxblocks_markdownContent">
+          {renderNodes(sanitizeMarkdown(block.text) ?? [])}
+        </div>
       </div>
       {lines ? (
         <button type="button" className="mxblocks_expand" onClick={() => setExpanded(true)}>
