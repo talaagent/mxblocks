@@ -35,7 +35,7 @@ export function AuthorView({ author }: { author: Author | null }): React.JSX.Ele
     <div className="mxblocks_author">
       {author.avatar ? <Avatar avatar={author.avatar} /> : null}
       <span>{author.name}</span>
-      {author.detail ? <span className="mxblocks_muted">{author.detail}</span> : null}
+      {author.detail ? <span className="mxblocks_muted"> · {author.detail}</span> : null}
     </div>
   );
 }

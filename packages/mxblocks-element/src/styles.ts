@@ -7,12 +7,12 @@
 export const CSS = `
 .mxblocks_author { display:flex; align-items:center; gap:8px; font-size:12px; margin-bottom:8px; }
 .mxblocks_avatar { border-radius:50%; object-fit:cover; max-width:64px; max-height:64px; }
-.mxblocks_status { align-self:flex-start; display:inline-flex; border-radius:12px; padding:2px 8px; font-size:12px; background:var(--cpd-color-bg-subtle-secondary,#eee); }
+.mxblocks_status { align-self:flex-start; display:inline-flex; border-radius:12px; padding:2px 8px; font-size:12px; border:1px solid currentColor; background:transparent; line-height:16px; }
 .mxblocks_status--positive { color:var(--cpd-color-text-success-primary,#16803c); }
 .mxblocks_status--warning { color:var(--cpd-color-text-warning-primary,#986300); }
 .mxblocks_status--negative { color:var(--cpd-color-text-critical-primary,#bd2828); }
 .mxblocks .mxblocks_card.mxblocks_card--compact { border:0; padding:0; background:transparent; }
-.mxblocks_card--compact .mxblocks_fields { display:flex; flex-wrap:wrap; gap:8px 12px; }
+.mxblocks .mxblocks_card--compact .mxblocks_fields { display:grid; grid-template-columns:auto 1fr; gap:8px 12px; }
 .mxblocks_card--compact .mxblocks_fields dt { color:var(--cpd-color-text-secondary,#777); }
 
 .mxblocks {
