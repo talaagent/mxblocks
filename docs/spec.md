@@ -133,7 +133,8 @@ leader, `m.file` for a [file](#file) card), plus one extra key:
   (integers). Timestamp fields also accept an ISO 8601 string with a date
   (`"2026-10-15T18:00:00+02:00"`). Values outside the years 2000 to 2200 are
   rejected, which catches seconds passed instead of ms.
-- Text fields are plain text. Markdown and HTML are shown literally.
+- Except for the explicit `markdown` block, text fields are plain text.
+  Markdown and HTML in those fields are shown literally.
   One-line fields have whitespace and control characters collapsed.
 
 ### Fields every block may carry
@@ -380,6 +381,7 @@ by senders.
 | [`card`](#card) / [`cards`](#cards) | implemented | link/product card, carousel |
 | [`progress`](#progress) | implemented | checklist and live progress |
 | [`details`](#details) | implemented | collapsible plain text |
+| [`markdown`](#markdown) | implemented | sanitized CommonMark, no HTML or images |
 | [`code`](#code) / [`diff`](#diff) | implemented | code with Copy, unified diff |
 | [`countdown`](#countdown) | implemented | ticking countdown |
 | [`event`](#event) | implemented | calendar event with .ics download |
@@ -1435,3 +1437,23 @@ renderer that reads the new key ([namespace](#namespace-and-compatibility)).
 Bust caches on rebuild with a query string, e.g.
 `/modules/mxblocks-rich.js?v=<store hash>`. The module requires module API
 `^2.2.0` (Element Web 1.12.30).
+
+### `markdown`
+
+**Implemented.** An explicit CommonMark document; existing text fields stay plain text.
+
+```json
+{ "type": "markdown", "text": "**Summary**\n\n[Read more](https://example.org)", "fallback": "Summary: https://example.org" }
+```
+
+- `text`: nonblank CommonMark source, at most **8000 Unicode code points**.
+  Over-cap documents are refused, never truncated; the existing block/payload
+  byte caps still apply. Renderers may limit nesting to 64 levels.
+- Render CommonMark through an allow-list of text, paragraphs, emphasis, strong,
+  headings, blockquotes, lists, code, line breaks, rules and links. Discard raw
+  inline/block HTML and images entirely. No raw HTML reaches a DOM sink.
+- Link targets must be absolute `http:` or `https:` URLs after CommonMark entity
+  and escape processing; unsafe/relative links become their text. New-tab links
+  use `noopener noreferrer`. No images, embedded content or script execution.
+- Older renderers treat this as an unknown block and show its `fallback` when
+  provided, otherwise drop it, as for every unknown block.

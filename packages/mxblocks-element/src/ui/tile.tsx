@@ -2,6 +2,7 @@
 // registered renderer as a plain function from EventTile (a class
 // component), so hooks live in <RichExtras>, never in the render function.
 
+import { Markdown } from "./markdown";
 import { React } from "../react";
 import {
   type Block,
@@ -57,6 +58,8 @@ const COMPACT_CONTAINERS = '[data-testid="reply-tile-body"], .mx_ReplyChain, .mx
 
 export function renderBlock(block: Block | FallbackBlock, ctx: Interactions): React.ReactNode {
   switch (block.type) {
+    case "markdown":
+      return <Markdown block={block} />;
     case "fallback":
       return <div className="mxblocks_fallback">{block.text}</div>;
     case "buttons":

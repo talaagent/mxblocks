@@ -1,3 +1,4 @@
+import { MAX_MARKDOWN } from "../lib/markdown.ts";
 // Block types and their parsers. One parser per `type`; each returns a fully
 // normalised block or null (block skipped). Shapes, limits and render rules
 // are specified in docs/rich-messages.md; keep the two in sync.
@@ -580,7 +581,13 @@ function parseTracker(v: Record<string, unknown>): TrackerBlock | null {
 
 // ---------------------------------------------------------------- union + dispatch
 
+export interface MarkdownBlock {
+  type: "markdown";
+  text: string;
+}
+
 export type Block =
+  | MarkdownBlock
   | ButtonsBlock
   | ChipsBlock
   | TableBlock
@@ -620,6 +627,12 @@ export const BLOCK_VERSION = 1;
 type Parser = (v: Record<string, unknown>) => Block | null;
 
 const PARSERS: Record<BlockType, Parser> = {
+  markdown: (value) =>
+    typeof value.text === "string" &&
+    value.text.trim() &&
+    Array.from(value.text).length <= MAX_MARKDOWN
+      ? { type: "markdown", text: value.text }
+      : null,
   buttons: (v) => {
     const buttons = list(v.buttons, LIMITS.buttonsPerBlock, parseButton);
     return buttons.length ? { type: "buttons", buttons, scope: parseScope(v.scope) } : null;

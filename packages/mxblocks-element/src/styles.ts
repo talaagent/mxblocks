@@ -232,6 +232,17 @@ a.mxblocks_cardTitle { color: var(--cpd-color-text-link-external, var(--cpd-colo
 .mxblocks_fileThumb { width: 48px; height: 48px; }
 .mxblocks_filePreview { margin: 0; padding: 6px 8px; max-height: 320px; overflow: auto; border-radius: 6px; background: var(--mxblocks-subtle); font-size: 12px; line-height: 1.45; white-space: pre; tab-size: 4; }
 
+/* Markdown uses the same tokens as the plain-text catalogue. */
+.mxblocks_markdown { overflow-wrap: anywhere; }
+.mxblocks_markdown > :first-child { margin-top: 0; }
+.mxblocks_markdown > :last-child { margin-bottom: 0; }
+.mxblocks_markdown p, .mxblocks_markdown pre, .mxblocks_markdown blockquote { margin: 8px 0; }
+.mxblocks_markdown ul, .mxblocks_markdown ol { padding-inline-start: 24px; }
+.mxblocks_markdown ul { list-style: disc; }
+.mxblocks_markdown ol { list-style: decimal; }
+.mxblocks_markdown pre { overflow-x: auto; padding: 8px; background: var(--mxblocks-subtle); }
+.mxblocks_markdown blockquote { padding-inline-start: 12px; border-inline-start: 2px solid var(--mxblocks-border); }
+
 /* form */
 .mxblocks_form { border: 1px solid var(--mxblocks-border); border-radius: 8px; padding: 8px 10px; max-width: 420px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; }
 .mxblocks_formField { display: flex; flex-direction: column; gap: 3px; font: var(--cpd-font-body-sm-regular); }
