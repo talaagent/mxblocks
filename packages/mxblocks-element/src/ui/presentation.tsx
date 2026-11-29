@@ -87,6 +87,12 @@ function AuthorTime({ at }: { at: number }): React.JSX.Element {
 /** Closed icon vocabulary: fixed local SVG geometry, never a wire-supplied path. */
 export function FieldIcon({ icon }: { icon: Icon | null }): React.JSX.Element | null {
   if (!icon) return null;
+  if (icon === "urgent")
+    return (
+      <span className="mxblocks_fieldIcon mxblocks_fieldIcon--urgent" aria-hidden="true">
+        !
+      </span>
+    );
   const level = Number(icon.slice(-1));
   return (
     <svg

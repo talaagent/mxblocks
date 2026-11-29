@@ -1498,3 +1498,5 @@ wire SVG/HTML or remote content. Old renderers retain the field's label/value;
 the text fallback must convey their meaning without the icon. `preview_lines`
 and fields using icons require the same explicit nonblank fallback as the other
 presentation metadata. These additions use the existing presentation changeset.
+
+The closed field `icon` enum also includes `urgent`, rendered as a danger-toned exclamation mark. Legacy clients retain the field label/value and block fallback.

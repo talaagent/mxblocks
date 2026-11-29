@@ -79,6 +79,7 @@ enum Time {
 #[derive(Deserialize)]
 #[serde(rename_all = "kebab-case")]
 enum Icon {
+    Urgent,
     #[serde(rename = "signal-0")]
     Signal0,
     #[serde(rename = "signal-1")]
@@ -269,6 +270,13 @@ mod tests {
         }
     }
 
+    #[test]
+    fn urgent_preserves_legacy_field_and_fallback() {
+        let wire = json!({"type":"card","title":"Example","fields":[{"label":"Level","value":"Urgent","icon":"urgent"}],"fallback":"Level Urgent"});
+        assert!(validate(wire.as_object().unwrap()).is_ok());
+        let legacy = json!({"type":"card","title":"Example","fields":[{"label":"Level","value":"Urgent"}],"fallback":"Level Urgent"});
+        assert!(validate(legacy.as_object().unwrap()).is_ok());
+    }
     #[test]
     fn unknown_layout_and_tone_are_refused() {
         for invalid in [

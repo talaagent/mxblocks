@@ -51,7 +51,14 @@ export function parseBadge(value: unknown): Badge | null {
   };
 }
 
-export const ICONS = ["signal-0", "signal-1", "signal-2", "signal-3", "signal-4"] as const;
+export const ICONS = [
+  "urgent",
+  "signal-0",
+  "signal-1",
+  "signal-2",
+  "signal-3",
+  "signal-4",
+] as const;
 export type Icon = (typeof ICONS)[number];
 export function parseIcon(value: unknown): Icon | null {
   return typeof value === "string" && ICONS.some((icon) => icon === value) ? (value as Icon) : null;

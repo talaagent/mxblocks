@@ -74,3 +74,12 @@ test("closed field icons preserve label/value for old renderers and fallback", (
   for (const at of ["09:00:00", String(946_684_800_000), "1999-12-31", "2200-01-01", 946_684_799_999, 7_258_118_400_000])
     assert.equal(parseAuthor({name:"Example",at})?.at,null);
  });
+
+test("urgent degrades to existing field text and fallback", () => {
+ const block={type:"card",title:"Example",fields:[{label:"Level",value:"Urgent",icon:"urgent"}],fallback:"Level: Urgent"};
+ const parsed=parseBlock(block);
+ assert.equal(parsed?.type === "card" && parsed.fields[0].icon,"urgent");
+ const legacy=parseBlock({...block,fields:[{label:"Level",value:"Urgent"}]});
+ assert.deepEqual(legacy?.type === "card" && legacy.fields,[{label:"Level",value:"Urgent"}]);
+ assert.deepEqual(parseBlock({...block,v:2}),{type:"fallback",text:block.fallback});
+});
