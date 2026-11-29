@@ -119,7 +119,13 @@ export function CardView({
     <span className="mxblocks_cardTitle">{card.title}</span>
   );
   return (
-    <div className={cx("mxblocks_card", wide ? "mxblocks_card--wide" : "mxblocks_card--tall", card.layout === "compact-row" && "mxblocks_card--compact")}>
+    <div
+      className={cx(
+        "mxblocks_card",
+        wide ? "mxblocks_card--wide" : "mxblocks_card--tall",
+        card.layout === "compact-row" && "mxblocks_card--compact",
+      )}
+    >
       {card.image ? <Thumb mxc={card.image} w={wide ? 72 : 200} h={wide ? 72 : 120} /> : null}
       <div className="mxblocks_cardBody">
         <AuthorView author={card.author} />
