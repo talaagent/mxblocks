@@ -2,13 +2,7 @@ import { React } from "../react";
 import type { Author, Badge, Icon } from "../schema/presentation.ts";
 import { useMediaUrl } from "../matrix";
 
-function Avatar({
-  avatar,
-  name,
-}: {
-  avatar: NonNullable<Author["avatar"]>;
-  name: string;
-}): React.JSX.Element | null {
+function Avatar({ avatar }: { avatar: NonNullable<Author["avatar"]> }): React.JSX.Element | null {
   const [failed, setFailed] = React.useState(false);
   const source = React.useMemo(
     () => (avatar.url.startsWith("mxc://") ? { kind: "plain" as const, mxc: avatar.url } : null),
@@ -21,7 +15,7 @@ function Avatar({
     source !== null,
   );
   const url = source ? media.url : avatar.url;
-  if (failed || !url) return <Initials name={name} size={avatar.size} />;
+  if (failed || !url) return <AvatarFallback size={avatar.size} />;
   return (
     <img
       className="mxblocks_avatar"
@@ -39,11 +33,7 @@ export function AuthorView({ author }: { author: Author | null }): React.JSX.Ele
   if (!author) return null;
   return (
     <div className="mxblocks_author">
-      {author.avatar ? (
-        <Avatar avatar={author.avatar} name={author.name} />
-      ) : (
-        <Initials name={author.name} size={20} />
-      )}
+      {author.avatar ? <Avatar avatar={author.avatar} /> : <AvatarFallback size={20} />}
       <span>{author.name}</span>
       {author.at ? (
         <span className="mxblocks_muted">
@@ -90,40 +80,48 @@ export function FieldIcon({ icon }: { icon: Icon | null }): React.JSX.Element | 
   return (
     <svg
       aria-hidden="true"
-      width="14"
-      height="14"
+      width="16"
+      height="16"
       viewBox="0 0 16 16"
       className="mxblocks_fieldIcon"
     >
-      {[0, 1, 2, 3].map((index) => (
+      {(level === 4 ? [0, 1, 2, 3] : [0, 1, 2]).map((index) => (
         <rect
           key={index}
-          x={1 + index * 4}
-          y={12 - index * 3}
-          width="2"
-          height={3 + index * 3}
-          fill="currentColor"
-          opacity={index < level ? 1 : 0.2}
+          x={level === 4 ? 1 + index * 4 : 2 + index * 5}
+          y={level === 4 ? 12 - index * 3 : 10 - index * 4}
+          width={level === 4 ? 2 : 3}
+          height={level === 4 ? 3 + index * 3 : 4 + index * 4}
+          rx="1"
+          fill={
+            index < level ? "currentColor" : "var(--cpd-color-border-interactive-secondary,#ccc)"
+          }
         />
       ))}
     </svg>
   );
 }
 
-function Initials({ name, size }: { name: string; size: number }): React.JSX.Element {
-  const initials = name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => Array.from(part)[0] ?? "")
-    .join("");
+function AvatarFallback({ size }: { size: number }): React.JSX.Element {
   return (
     <span
       className="mxblocks_avatarFallback"
       style={{ width: size, height: size }}
       aria-hidden="true"
     >
-      {initials}
+      <svg
+        viewBox="0 0 24 24"
+        width={size * 0.6}
+        height={size * 0.6}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <circle cx="12" cy="8" r="5" />
+        <path d="M20 21a8 8 0 0 0-16 0" />
+      </svg>
     </span>
   );
 }
