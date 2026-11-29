@@ -1,3 +1,5 @@
+import { MediaContext } from "./media-context.ts";
+import { mxcUri } from "./schema/common.ts";
 // matrix-js-sdk access through the logged-in client Element exposes as
 // window.mxMatrixClientPeg (MatrixClientPeg.ts sets it unconditionally). The
 // module API's MatrixEvent is a plain snapshot without relations and its
@@ -326,6 +328,7 @@ export function useMediaUrl(
   box: { w: number; h: number } | "full",
   enabled = true,
 ): { url: string | null; failed: boolean } {
+  const resolver = React.useContext(MediaContext);
   const [state, setState] = React.useState<{ url: string | null; failed: boolean }>({
     url: null,
     failed: false,
@@ -339,7 +342,18 @@ export function useMediaUrl(
   React.useEffect(() => {
     if (!enabled) return;
     let live = true;
-    const held = mediaUrls.acquire(key, async (signal) =>
+    const controller = new AbortController();
+    const promise = resolver
+      ? Promise.resolve().then(async () => {
+          if (!mxcUri(src.mxc) || src.kind !== "plain") throw new Error("Invalid media URI");
+          const blob = await resolver(src.mxc, controller.signal);
+          return URL.createObjectURL(new Blob([blob], {type:safeBlobType(blob.type)}));
+        })
+      : null;
+    const held = promise ? {
+      promise,
+      release() { controller.abort(); void promise.then((url) => URL.revokeObjectURL(url), () => {}); },
+    } : mediaUrls.acquire(key, async (signal) =>
       URL.createObjectURL(await fetchMedia(src, mimetype, signal, side)),
     );
     held.promise.then(
@@ -355,7 +369,7 @@ export function useMediaUrl(
       held.release();
       setState({ url: null, failed: false });
     };
-  }, [key, enabled]);
+  }, [key, enabled, resolver]);
   return state;
 }
 
