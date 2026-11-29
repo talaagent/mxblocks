@@ -25,7 +25,7 @@ test("copyable code and field values have accessible local copy labels",()=>{
 });
 
 test("link chip sink independently refuses unsafe URLs",()=>{
- for(const url of ["http://example.org/a","javascript:alert(1)","data:text/html,example","//example.org/a","https://user:pass@example.org/a"]){
+ for(const url of ["http://example.org/a","javascript:alert(1)","data:text/html,example","//example.org/a","https://user:pass@example.org/a", "https://@example.org/a"]){
   const payload=parseRich({"com.talaagent.mxblocks":{v:1,blocks:[{type:"sources",layout:"chips",sources:[{title:"Example",url:"https://example.org/a"}],fallback:"Example"}]}});
   payload.blocks[0].sources[0].url=url;
   const html=renderToStaticMarkup(createElement(ReadOnlyBlocks,{payload}));

@@ -32,6 +32,12 @@ export function linkTarget(destination: string | null, httpsOnly = false): strin
   if (!destination || destination.length > 2048 || /[\u0000-\u0020\u007f\\]/u.test(destination))
     return undefined;
   try {
+    const authority = destination
+      .slice(destination.indexOf("://") + 3)
+      .split("/")[0]
+      ?.split("?")[0]
+      ?.split("#")[0];
+    if (authority?.includes("@")) return undefined;
     const parsed = new URL(destination);
     if (parsed.username || parsed.password || !/^https?:\/\//i.test(destination)) return undefined;
     return parsed.protocol === "https:" || (!httpsOnly && parsed.protocol === "http:")

@@ -294,6 +294,13 @@ fn https_link(value: &str) -> bool {
     {
         return false;
     }
+    let authority = value
+        .split_once("://")
+        .map(|(_, rest)| rest.split(['/', '?', '#']).next().unwrap_or_default())
+        .unwrap_or_default();
+    if authority.contains('@') {
+        return false;
+    }
     url::Url::parse(value).is_ok_and(|url| {
         url.scheme() == "https"
             && url.host_str().is_some()
@@ -403,6 +410,7 @@ mod tests {
             "data:image/svg+xml,example",
             "javascript:example",
             "https://user:pass@example.org/a",
+            "https://@example.org/a",
             "https://example.org\\@evil.org/a",
             "mxc://example.org/../a",
         ] {
@@ -455,6 +463,7 @@ mod approved_tests {
             "data:text/html,example",
             "//example.org/a",
             "https://user:pass@example.org/a",
+            "https://@example.org/a",
             "https://example.org\\@evil.example/a",
         ] {
             let wire = json!({"type":"sources","layout":"chips","sources":[{"title":"Example","url":url}],"fallback":"Example"});
