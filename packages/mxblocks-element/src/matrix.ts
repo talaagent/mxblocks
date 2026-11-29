@@ -333,7 +333,7 @@ export function useMediaUrl(
   const side =
     box === "full" || src.kind === "encrypted"
       ? null
-      : thumbSide(box.w, box.h, window.devicePixelRatio);
+      : thumbSide(box.w, box.h, typeof window === "undefined" ? 1 : window.devicePixelRatio);
   // src is identified by its mxc
   const key = `${src.mxc}|${side ?? "full"}`;
   React.useEffect(() => {
