@@ -76,7 +76,7 @@
             # 4, not 5: consumers that make nixpkgs follow theirs may pin a
             # nixpkgs without 5 (e.g. 26.11.20261015); 4 hashes the same on both.
             fetcherVersion = 4;
-            hash = "sha256-pvTQ+117E9qWVuv068g+5HZr5eTSmJl72naXguvNz7Y=";
+            hash = "sha256-Ij/m6oxU6juY3pUO6c1c7VJFrgYJ9wNkWAhMGSl73XY=";
           };
         in
         {

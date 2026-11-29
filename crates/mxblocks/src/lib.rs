@@ -127,6 +127,7 @@ pub const DISPLAY_TYPES: &[(&str, &[(&str, Kind)])] = &[
         &[("location", Kind::String), ("temp", Kind::Number)],
     ),
     ("math", &[("tex", Kind::String)]),
+    ("markdown", &[("text", Kind::String)]),
     (
         "tracker",
         &[
@@ -166,6 +167,9 @@ pub const MAX_STREAM_ID: usize = 64;
 
 /// `math.tex`, in characters (the reference math renderer refuses longer input too).
 pub const MAX_TEX: usize = 4000;
+
+/// Markdown source, in Unicode code points. Longer documents are refused.
+pub const MAX_MARKDOWN: usize = 8000;
 /// `math.alt` / `math.caption`, in characters.
 pub const MAX_MATH_LINE: usize = 200;
 
@@ -536,6 +540,15 @@ fn validate_display(m: &Map<String, Value>) -> Result<(), String> {
                 CHART_KINDS.join(", ")
             ));
         }
+    }
+    if ty == "markdown"
+        && m.get("text")
+            .and_then(Value::as_str)
+            .is_some_and(|text| text.chars().count() > MAX_MARKDOWN)
+    {
+        return Err(format!(
+            "markdown block: text exceeds {MAX_MARKDOWN} characters"
+        ));
     }
     if ty == "math" {
         validate_math(m)?;
@@ -2089,5 +2102,24 @@ mod tests {
         c.insert(RICH_KEY_NEW.into(), json!({}));
         assert!(strip_rich(&mut c));
         assert!(!strip_rich(&mut c));
+    }
+}
+
+#[cfg(test)]
+mod markdown_tests {
+    use super::*;
+
+    #[test]
+    fn markdown_requires_nonblank_bounded_text() {
+        let payload = |text: &str| -> Rich {
+            serde_json::from_value(serde_json::json!({"v": 1, "blocks": [
+                {"type": "markdown", "text": text, "fallback": "Read outside"}
+            ]}))
+            .expect("fixture")
+        };
+        assert!(payload("**example**").validate().is_ok());
+        assert!(payload("").validate().is_err());
+        assert!(payload(&"a".repeat(MAX_MARKDOWN)).validate().is_ok());
+        assert!(payload(&"a".repeat(MAX_MARKDOWN + 1)).validate().is_err());
     }
 }

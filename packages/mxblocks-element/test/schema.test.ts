@@ -310,7 +310,7 @@ test("tracker: live order/ride/parcel status", () => {
 test("every implemented type has a test", () => {
   assert.deepEqual(
     [...BLOCK_TYPES].sort(),
-    ["buttons", "card", "cards", "chart", "chips", "code", "countdown", "details", "diff", "event", "file", "form", "gallery", "math", "place", "progress", "sources", "table", "ticker", "tracker", "weather"],
+    ["buttons", "card", "cards", "chart", "chips", "code", "countdown", "details", "diff", "event", "file", "form", "gallery", "markdown", "math", "place", "progress", "sources", "table", "ticker", "tracker", "weather"],
   );
 });
 
