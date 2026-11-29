@@ -28,3 +28,19 @@ From the repository root, run `pnpm --filter @talaagent/mxblocks-element typeche
 The Nix artifact is `nix build .#element-module`.
 
 Apache-2.0. See LICENSE and NOTICE for bundled dependencies and font attribution.
+
+## Standalone React
+
+Import `ReadOnlyBlocks`, `parseRich`, and `CSS` from
+`@talaagent/mxblocks-element/react`. This ESM entry imports the consumer's React
+(peer dependency, React 18 or newer); it does not register an Element module or
+require `window.React`. The default entry remains the Element runtime bundle.
+
+`ReadOnlyBlocks` takes a parsed `RichPayload`. It shares Element's display
+components, omits buttons/chips/forms and removes card actions. Ordinary display
+interactions (links, sorting, expanding details, copy/download) remain available.
+It never subscribes to room events or sends Matrix events. Media still uses the
+existing Matrix media resolver: without a Matrix client, unavailable media is
+omitted. The caller supplies the styles (the exported `CSS` string) and Compound theme tokens; the standalone entry does not inject the base stylesheet. Math adds its existing
+KaTeX stylesheet when mounted.
+Text remains plain text, exactly as in the v1 specification.

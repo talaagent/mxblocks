@@ -55,7 +55,7 @@ export interface TileProps {
 // similar compact places; blocks don't belong there.
 const COMPACT_CONTAINERS = '[data-testid="reply-tile-body"], .mx_ReplyChain, .mx_ReplyPreview';
 
-function renderBlock(block: Block | FallbackBlock, ctx: Interactions): React.ReactNode {
+export function renderBlock(block: Block | FallbackBlock, ctx: Interactions): React.ReactNode {
   switch (block.type) {
     case "fallback":
       return <div className="mxblocks_fallback">{block.text}</div>;

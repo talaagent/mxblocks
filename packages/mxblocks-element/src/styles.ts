@@ -4,7 +4,7 @@
 // slots, fixed order), light steps by default and dark steps under Element's
 // cpd-theme-dark* class.
 
-const CSS = `
+export const CSS = `
 .mxblocks {
   --mxblocks-s1: #2a78d6; --mxblocks-s2: #eb6834; --mxblocks-s3: #1baf7a;
   --mxblocks-s4: #eda100; --mxblocks-s5: #e87ba4; --mxblocks-s6: #008300;
