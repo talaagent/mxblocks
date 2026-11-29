@@ -1,5 +1,5 @@
 //! Additive presentation metadata. Legacy renderers ignore it; senders supply fallback text.
-use alloc::{format, string::String};
+use alloc::{format, string::String, vec::Vec};
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
@@ -21,7 +21,8 @@ fn avatar_size() -> u16 {
 #[derive(Deserialize)]
 struct Badge {
     text: String,
-    tone: Option<String>,
+    #[serde(rename = "tone")]
+    _tone: Option<Tone>,
 }
 fn bounded(text: &str, cap: usize) -> bool {
     !text.trim().is_empty() && text.chars().count() <= cap
@@ -59,16 +60,50 @@ fn avatar_url(url: &str) -> bool {
     })
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum Layout {
+    Default,
+    CompactRow,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Tone {
+    Neutral,
+    Positive,
+    Warning,
+    Negative,
+}
+
+#[derive(Deserialize)]
+struct Presentation {
+    #[serde(default, deserialize_with = "optional_present")]
+    layout: Option<Layout>,
+    #[serde(default, deserialize_with = "optional_present")]
+    author: Option<Author>,
+    #[serde(default, deserialize_with = "optional_present")]
+    badge: Option<Badge>,
+    fallback: Option<String>,
+    cards: Option<Vec<Self>>,
+}
+
+// Omitted metadata is allowed; an explicit null is not valid metadata.
+fn optional_present<'de, Data: Deserialize<'de>, Deserializer: serde::Deserializer<'de>>(
+    deserializer: Deserializer,
+) -> Result<Option<Data>, Deserializer::Error> {
+    Data::deserialize(deserializer).map(Some)
+}
+
 pub(super) fn validate(object: &Map<String, Value>) -> Result<(), String> {
+    let presentation: Presentation = serde_json::from_value(Value::Object(object.clone()))
+        .map_err(|error| format!("invalid presentation metadata: {error}"))?;
+    validate_metadata(&presentation)
+}
+
+fn validate_metadata(presentation: &Presentation) -> Result<(), String> {
     let bad = |field| format!("invalid presentation {field}");
-    if let Some(layout) = object.get("layout")
-        && object.get("type").and_then(Value::as_str) == Some("card")
-        && !matches!(layout.as_str(), Some("default" | "compact-row"))
-    {
-        return Err(bad("layout"));
-    }
-    if let Some(value) = object.get("author") {
-        let author: Author = serde_json::from_value(value.clone()).map_err(|_| bad("author"))?;
+    if let Some(author) = &presentation.author {
         if !bounded(&author.name, 120)
             || author
                 .detail
@@ -79,39 +114,32 @@ pub(super) fn validate(object: &Map<String, Value>) -> Result<(), String> {
         }
         if author
             .avatar
+            .as_ref()
             .is_some_and(|avatar| !avatar_url(&avatar.url) || !(1..=64).contains(&avatar.size))
         {
             return Err(bad("avatar (mxc/https, size 1..64)"));
         }
     }
-    if let Some(value) = object.get("badge") {
-        let badge: Badge = serde_json::from_value(value.clone()).map_err(|_| bad("badge"))?;
-        if !bounded(&badge.text, 80)
-            || badge.tone.as_ref().is_some_and(|tone| {
-                !matches!(
-                    tone.as_str(),
-                    "neutral" | "positive" | "warning" | "negative"
-                )
-            })
-        {
-            return Err(bad("badge"));
-        }
+    if presentation
+        .badge
+        .as_ref()
+        .is_some_and(|badge| !bounded(&badge.text, 80))
+    {
+        return Err(bad("badge"));
     }
-    if (object.contains_key("author")
-        || object.contains_key("badge")
-        || object.get("layout").and_then(Value::as_str) == Some("compact-row"))
-        && !object
-            .get("fallback")
-            .and_then(Value::as_str)
+    if (presentation.author.is_some()
+        || presentation.badge.is_some()
+        || matches!(presentation.layout, Some(Layout::CompactRow)))
+        && !presentation
+            .fallback
+            .as_ref()
             .is_some_and(|text| bounded(text, 500))
     {
         return Err(bad("fallback required"));
     }
-    if let Some(cards) = object.get("cards").and_then(Value::as_array) {
+    if let Some(cards) = &presentation.cards {
         for card in cards {
-            if let Some(card) = card.as_object() {
-                validate(card)?;
-            }
+            validate_metadata(card)?;
         }
     }
     Ok(())
@@ -121,6 +149,18 @@ pub(super) fn validate(object: &Map<String, Value>) -> Result<(), String> {
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn unknown_layout_and_tone_are_refused() {
+        for invalid in [
+            json!({"type":"card","title":"Example","layout":"invented","fallback":"Example"}),
+            json!({"type":"card","title":"Example","badge":{"text":"Open","tone":"invented"},"fallback":"Example"}),
+            json!({"type":"cards","cards":[{"title":"Example","layout":"invented","fallback":"Example"}]}),
+            json!({"type":"cards","cards":[{"title":"Example","badge":{"text":"Open","tone":"invented"},"fallback":"Example"}]}),
+        ] {
+            assert!(validate(invalid.as_object().unwrap()).is_err());
+        }
+    }
+
     #[test]
     fn avatar_schemes_credentials_and_size_are_bounded() {
         for url in ["https://example.org/avatar.png", "mxc://example.org/media"] {
