@@ -2,7 +2,13 @@ import { React } from "../react";
 import type { Author, Badge, Icon } from "../schema/presentation.ts";
 import { useMediaUrl } from "../matrix";
 
-function Avatar({ avatar }: { avatar: NonNullable<Author["avatar"]> }): React.JSX.Element | null {
+function Avatar({
+  avatar,
+  name,
+}: {
+  avatar: NonNullable<Author["avatar"]>;
+  name: string;
+}): React.JSX.Element | null {
   const [failed, setFailed] = React.useState(false);
   const source = React.useMemo(
     () => (avatar.url.startsWith("mxc://") ? { kind: "plain" as const, mxc: avatar.url } : null),
@@ -15,7 +21,7 @@ function Avatar({ avatar }: { avatar: NonNullable<Author["avatar"]> }): React.JS
     source !== null,
   );
   const url = source ? media.url : avatar.url;
-  if (failed || !url) return null;
+  if (failed || !url) return <Initials name={name} size={avatar.size} />;
   return (
     <img
       className="mxblocks_avatar"
@@ -33,7 +39,11 @@ export function AuthorView({ author }: { author: Author | null }): React.JSX.Ele
   if (!author) return null;
   return (
     <div className="mxblocks_author">
-      {author.avatar ? <Avatar avatar={author.avatar} /> : null}
+      {author.avatar ? (
+        <Avatar avatar={author.avatar} name={author.name} />
+      ) : (
+        <Initials name={author.name} size={20} />
+      )}
       <span>{author.name}</span>
       {author.at ? (
         <span className="mxblocks_muted">
@@ -98,5 +108,23 @@ export function FieldIcon({ icon }: { icon: Icon | null }): React.JSX.Element | 
         />
       ))}
     </svg>
+  );
+}
+
+function Initials({ name, size }: { name: string; size: number }): React.JSX.Element {
+  const initials = name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => Array.from(part)[0] ?? "")
+    .join("");
+  return (
+    <span
+      className="mxblocks_avatarFallback"
+      style={{ width: size, height: size }}
+      aria-hidden="true"
+    >
+      {initials}
+    </span>
   );
 }
