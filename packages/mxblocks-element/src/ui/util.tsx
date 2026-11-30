@@ -3,6 +3,7 @@ import { copyDisplayedText } from "../lib/copy.ts";
 // safe links.
 
 import { React } from "../react";
+import { safeUrl } from "../schema/common.ts";
 
 /**
  * Never let a bad block or a bug take the message tile (or other blocks)
@@ -116,7 +117,7 @@ export function CopyButton({
   );
 }
 
-/** An external link. `href` is always a parser-validated https URL. */
+/** An external HTTPS link. Invalid destinations leave the label as text. */
 export function ExtLink({
   href,
   className,
@@ -128,11 +129,13 @@ export function ExtLink({
   title?: string;
   children?: React.ReactNode;
 }): React.JSX.Element {
+  const url = safeUrl(href);
+  if (!url) return <span className={className}>{children}</span>;
   return (
     <a
-      href={href}
+      href={url}
       className={className}
-      title={title ?? href}
+      title={title ?? url}
       target="_blank"
       rel="noopener noreferrer nofollow"
     >

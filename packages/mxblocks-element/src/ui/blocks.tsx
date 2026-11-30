@@ -1,4 +1,3 @@
-import { linkTarget } from "../lib/markdown.ts";
 // Display blocks: sources, card(s), progress, details, code, diff, countdown,
 // event, place, ticker, weather, tracker. All payload text is rendered as React text
 // nodes; links are parser-validated https URLs; images are mxc thumbnails
@@ -48,7 +47,7 @@ export function Sources({ block }: { block: SourcesBlock }): React.JSX.Element {
     return (
       <div className="mxblocks_linkChips">
         {block.sources.map((source, index) =>
-          source.url && linkTarget(source.url, true) ? (
+          source.url ? (
             <ExtLink key={index} href={source.url} className="mxblocks_linkChip">
               {source.title}
             </ExtLink>

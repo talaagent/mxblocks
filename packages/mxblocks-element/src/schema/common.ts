@@ -101,8 +101,15 @@ export function scalar(v: unknown, max: number = LIMITS.cellChars): string | num
 }
 
 /** An absolute https URL, normalised by the URL parser; anything else is null. */
-export function httpsUrl(v: unknown): string | null {
-  if (typeof v !== "string" || v.length > LIMITS.urlChars) return null;
+export function safeUrl(v: unknown): string | null {
+  if (
+    typeof v !== "string" ||
+    v.length > LIMITS.urlChars ||
+    /[\u0000-\u0020\u007f\\]/u.test(v) ||
+    !/^https:\/\/[^/?#]+/i.test(v) ||
+    v.slice("https://".length).split(/[/?#]/, 1)[0]?.includes("@")
+  )
+    return null;
   try {
     const u = new URL(v);
     if (u.protocol !== "https:" || !u.hostname || u.username || u.password) return null;

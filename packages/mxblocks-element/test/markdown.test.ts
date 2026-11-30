@@ -5,7 +5,7 @@ import { parseBlock } from "../src/schema/index.ts";
 
 const serialized = (source: string) => JSON.stringify(sanitizeMarkdown(source));
 
-test("CommonMark renders emphasis, lists, code and http(s) links as typed data", () => {
+test("CommonMark renders emphasis, lists, code and HTTPS links as typed data", () => {
   const result = serialized("# Heading\n\n**bold** and *emphasis* [link](https://example.org)\n\n1. item\n\n`code`");
   for (const tag of ["h1", "strong", "em", "a", "ol", "li", "code"]) {
     assert.ok(result.includes(`"tag":"${tag}"`), tag);
@@ -24,12 +24,11 @@ test("raw script, HTML blocks and inline HTML never produce HTML nodes or attrib
 });
 
 test("unsafe and relative links preserve text but have no link target", () => {
-  for (const destination of ["javascript:alert%281%29", "data:text/html,example", "vbscript:example", "/relative", "//example.org", "mailto:example@example.org", "java&#x73;cript:alert%281%29"]) {
+  for (const destination of ["javascript:alert%281%29", "data:text/html,example", "vbscript:example", "http://example.org", "file:///example", "mxc://example.org/media", "/relative", "//example.org", "mailto:example@example.org", "java&#x73;cript:alert%281%29"]) {
     const result = serialized(`[safe text](${destination})`);
     assert.ok(result.includes("safe text"), destination);
     assert.ok(!result.includes('"href"'), destination);
   }
-  assert.ok(serialized("[http](http://example.org)").includes('"href":"http://example.org/"'));
 });
 
 test("image syntax and reference images cannot create images or fetch URLs", () => {
