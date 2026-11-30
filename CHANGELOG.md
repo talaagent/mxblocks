@@ -6,6 +6,19 @@ crate uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.2](https://github.com/talaagent/mxblocks/compare/mxblocks-v0.1.1...mxblocks-v0.1.2) - 2026-11-30
+
+### Added
+
+- no_std + alloc for mxblocks, mxblocks-asks and mxblocks-tools ([#11](https://github.com/talaagent/mxblocks/pull/11))
+
+### Other
+
+- add generic presentation, author times, previews and icons ([#19](https://github.com/talaagent/mxblocks/pull/19))
+- add sanitized CommonMark display block ([#18](https://github.com/talaagent/mxblocks/pull/18))
+- Adopt changesets for npm releases; stop publishing mxblocks-math ([#10](https://github.com/talaagent/mxblocks/pull/10))
+- Publish readiness: RELEASING.md, npm bootstrap path, tex runtime docs ([#8](https://github.com/talaagent/mxblocks/pull/8))
+
 ## [0.1.1](https://github.com/talaagent/mxblocks/compare/mxblocks-v0.1.0...mxblocks-v0.1.1) - 2026-11-07
 
 ### Other
