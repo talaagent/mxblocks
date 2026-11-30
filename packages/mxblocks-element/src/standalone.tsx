@@ -5,6 +5,7 @@ import { readOnlyBlocks } from "./read-only.ts";
 import { renderBlock } from "./ui/tile";
 import { Boundary } from "./ui/util";
 
+export { safeUrl } from "./schema/common.ts";
 export { parseRich, parseBlock } from "./schema/index.ts";
 export type { RichPayload, Block, FallbackBlock } from "./schema/index.ts";
 export { CardTimeView, BadgeView } from "./ui/presentation";

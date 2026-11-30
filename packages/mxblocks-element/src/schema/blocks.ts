@@ -1,4 +1,3 @@
-import { linkTarget } from "../lib/markdown.ts";
 import {
   parseAuthor,
   parseTone,
@@ -19,7 +18,7 @@ import { MAX_MARKDOWN } from "../lib/markdown.ts";
 
 import {
   LIMITS,
-  httpsUrl,
+  safeUrl,
   isObj,
   line,
   list,
@@ -236,11 +235,7 @@ function parseSources(v: Record<string, unknown>): SourcesBlock | null {
   const sources = list(v.sources, LIMITS.sources, (s): Source | null => {
     if (!isObj(s)) return null;
     const chips = v.layout === "chips";
-    const url = chips
-      ? typeof s.url === "string"
-        ? (linkTarget(s.url, true) ?? null)
-        : null
-      : httpsUrl(s.url);
+    const url = safeUrl(s.url);
     if (!url && (!chips || s.url !== undefined || !line(s.title, LIMITS.lineChars))) return null;
     return { url, title: line(s.title, LIMITS.lineChars) ?? new URL(url!).hostname };
   });
@@ -318,7 +313,7 @@ function parseCard(v: unknown, maxActions: number): Card | null {
     author: parseAuthor(v.author),
     badge: parseBadge(v.badge),
     subtitle: line(v.subtitle, LIMITS.lineChars),
-    url: httpsUrl(v.url),
+    url: safeUrl(v.url),
     image: mxcUri(v.image),
     price: price === null ? null : String(price),
     store: line(v.store),
@@ -616,7 +611,7 @@ function parseTracker(v: Record<string, unknown>): TrackerBlock | null {
     driver,
     items: list(v.items, LIMITS.trackerItems, (x) => line(x, LIMITS.lineChars)),
     total,
-    link: httpsUrl(v.link),
+    link: safeUrl(v.link),
     updated_at: timestamp(v.updated_at),
   };
 }

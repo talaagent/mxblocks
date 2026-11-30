@@ -1,17 +1,17 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {parseBlock} from "../src/schema/index.ts";
-import {linkTarget} from "../src/lib/markdown.ts";
+import {mxcUri, safeUrl} from "../src/schema/common.ts";
 
-test("chip links reuse the Markdown URL validator narrowed to https",()=>{
- for(const url of ["http://example.org/a","javascript:alert(1)","data:text/html,example","//example.org/a","https://user:pass@example.org/a"]){
-  assert.equal(linkTarget(url,true),undefined);
+test("chip links reuse the Markdown URL validator",()=>{
+ for(const url of ["http://example.org/a","javascript:alert(1)","data:text/html,example","vbscript:example","file:///example","//example.org/a","/relative","mxc://example.org/media","https://user:pass@example.org/a"]){
+  assert.equal(safeUrl(url),null);
   const parsed=parseBlock({type:"sources",layout:"chips",sources:[{title:"Example",url}],fallback:"Example"});
   assert.deepEqual(parsed,{type:"fallback",text:"Example"});
  }
- assert.equal(linkTarget("https://example.org/a",true),"https://example.org/a");
- assert.equal(linkTarget("http://example.org/a"),"http://example.org/a");
- assert.equal(linkTarget("https://user:pass@example.org/a"),undefined);
+ assert.equal(safeUrl("https://example.org/a"),"https://example.org/a");
+ assert.equal(mxcUri("mxc://example.org/media"),"mxc://example.org/media");
+ assert.equal(safeUrl("https://@example.org/a"),null);
 });
 test("approved fields retain legacy text and explicit text fallback",()=>{
  const examples=[{type:"card",title:"Example",time:{at:"2026-11-29T10:00:00Z",format:"relative"},fields:[{label:"Check",value:"Failed",tone:"negative"}],fallback:"Example · Check Failed"},{type:"markdown",text:"Example",preview_lines:3,expandable:false,fallback:"Example"},{type:"sources",layout:"chips",sources:[{title:"Example",url:"https://example.org/a"}],fallback:"Example"}];
