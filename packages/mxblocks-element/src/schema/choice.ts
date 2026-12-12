@@ -26,7 +26,9 @@ function validText(value: unknown, max: number): value is string {
 }
 
 function validId(value: unknown, max: number): value is string {
-  return typeof value === "string" && value.length > 0 && value.length <= max && !/[^\w-]/.test(value);
+  return (
+    typeof value === "string" && value.length > 0 && value.length <= max && !/[^\w-]/.test(value)
+  );
 }
 
 export function parseChoice(value: Record<string, unknown>): ChoiceBlock | null {
@@ -41,7 +43,9 @@ export function parseChoice(value: Record<string, unknown>): ChoiceBlock | null 
     (mode !== "single" && mode !== "multi") ||
     typeof max_selections !== "number" ||
     !Number.isInteger(max_selections) ||
-    (mode === "single" ? max_selections !== 1 : max_selections < 2 || max_selections > options.length)
+    (mode === "single"
+      ? max_selections !== 1
+      : max_selections < 2 || max_selections > options.length)
   ) {
     return null;
   }

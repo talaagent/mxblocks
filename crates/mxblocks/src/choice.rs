@@ -9,27 +9,38 @@ pub const MAX_CHOICE_OPTIONS: usize = 20;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ChoiceMode {
+    /// Select one option.
     Single,
+    /// Select any allowed set of options.
     Multi,
 }
 
 /// One option in a choice, in display order.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 pub struct ChoiceOption {
+    /// Stable identifier in its containing scope.
     pub id: String,
+    /// Label shown in the option list.
     pub label: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// Additional plain-text information about the option.
     pub detail: Option<String>,
 }
 
 /// The content of a v1 `choice` block. The application owns voting and results.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 pub struct Choice {
+    /// Stable identifier in its containing scope.
     pub id: String,
+    /// Question shown above the options.
     pub question: String,
+    /// Ordered set of available options.
     pub options: Vec<ChoiceOption>,
+    /// Whether the choice allows more than one selection.
     pub mode: ChoiceMode,
+    /// Maximum number of options in one response.
     pub max_selections: usize,
+    /// Plain text for renderers that do not support the block.
     pub fallback: String,
 }
 
