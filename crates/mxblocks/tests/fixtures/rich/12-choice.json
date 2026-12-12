@@ -1,0 +1,17 @@
+{
+  "v": 1,
+  "blocks": [
+    {
+      "type": "choice",
+      "id": "choice-workshop",
+      "question": "Which workshop should we run?",
+      "options": [
+        {"id": "drawing", "label": "Drawing", "detail": "Bring a sketchbook"},
+        {"id": "music", "label": "Music"}
+      ],
+      "mode": "single",
+      "max_selections": 1,
+      "fallback": "Which workshop should we run? Drawing or Music."
+    }
+  ]
+}

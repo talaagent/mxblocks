@@ -390,6 +390,7 @@ by senders.
 | [`weather`](#weather) | implemented | current weather and forecast |
 | [`tracker`](#tracker) | implemented | live order, delivery, ride or parcel status |
 | [`gallery`](#gallery) | implemented | image carousel, sent as an album |
+| [`choice`](#choice) | implemented | question and bounded set of stable choices |
 | [`form`](#form) | implemented | inputs that send one reply (MSC4139 input prompts) |
 | [`file`](#file) | implemented | file artifact card with preview and download |
 | [`math`](#math) | implemented | LaTeX formula (KaTeX; PNG fallback) |
@@ -1027,6 +1028,21 @@ specifics:
 - A `gallery` block under a text message (with mxc URIs the sender
   uploaded itself, as for `card` images) is a normal rich block; then
   mobile sees only the text, so senders **should** send an album instead.
+
+### `choice`
+
+A v1 choice has an `id` (1–64 ASCII letters, digits, underscores or
+hyphens), a `question` (1–256 characters), and 2–20 ordered `options`.
+Each option has a unique `id` within the block (the same alphabet, at most
+32 characters), a `label` (1–120 characters), and optional `detail` (1–256
+characters). The question, labels and details are plain text. `mode` is
+`single` with `max_selections: 1`, or `multi` with an integer
+`max_selections` from 2 through the number of options. Supply plain-text
+`fallback` (1–500 characters) for older renderers.
+
+The generic renderer shows the question and options as a read-only list.
+The host application owns respondent eligibility, responses, results and
+closure. A bridge can use the same option IDs and limit in an MSC3381 poll.
 
 ### `form`
 

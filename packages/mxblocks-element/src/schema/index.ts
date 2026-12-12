@@ -11,6 +11,7 @@ import { LIMITS, isObj } from "./common.ts";
 import { type Block, type FallbackBlock, parseBlock } from "./blocks.ts";
 
 export * from "./blocks.ts";
+export * from "./choice.ts";
 export * from "./form.ts";
 export * from "./media.ts";
 export { LIMITS } from "./common.ts";

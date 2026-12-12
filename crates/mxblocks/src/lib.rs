@@ -54,7 +54,10 @@ use alloc::{
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Map, Value};
 
+mod choice;
 mod form;
+
+pub use choice::{Choice, ChoiceMode, ChoiceOption, MAX_CHOICE_OPTIONS};
 mod media;
 mod number;
 
@@ -146,6 +149,7 @@ pub const DISPLAY_TYPES: &[(&str, &[(&str, Kind)])] = &[
         ],
     ),
     ("file", &[("name", Kind::String)]),
+    ("choice", &[]),
     ("stream", &[("id", Kind::String), ("state", Kind::String)]),
 ];
 
@@ -350,6 +354,35 @@ impl<'de> Deserialize<'de> for Block {
 }
 
 impl Block {
+    /// Build a v1 choice block using the shared schema.
+    ///
+    /// # Errors
+    /// The choice is invalid or exceeds the display block's size limit.
+    pub fn choice(choice: Choice) -> Result<Self, String> {
+        choice.validate()?;
+        let Value::Object(mut fields) =
+            serde_json::to_value(choice).map_err(|error| format!("choice block: {error}"))?
+        else {
+            return Err("choice block: expected an object".into());
+        };
+        fields.insert("type".into(), Value::String("choice".into()));
+        check_size(&fields, "choice")?;
+        Ok(Self::Display(fields))
+    }
+
+    /// Read a validated choice definition from this block.
+    pub fn as_choice(&self) -> Option<Choice> {
+        let Self::Display(fields) = self else {
+            return None;
+        };
+        if self.kind() != "choice" {
+            return None;
+        }
+        let choice = Choice::deserialize(Value::Object(fields.clone())).ok()?;
+        choice.validate().ok()?;
+        Some(choice)
+    }
+
     /// The wire `type`.
     pub fn kind(&self) -> &str {
         match self {
@@ -570,6 +603,11 @@ fn validate_display(m: &Map<String, Value>) -> Result<(), String> {
         "gallery" => media::validate_gallery(m)?,
         "file" => media::validate_file(m)?,
         "form" => form::validate_form(m)?,
+        "choice" => {
+            let choice = Choice::deserialize(Value::Object(m.clone()))
+                .map_err(|error| format!("choice block: {error}"))?;
+            choice.validate()?;
+        }
         _ => {}
     }
     for (max, raw) in action_lists(m) {

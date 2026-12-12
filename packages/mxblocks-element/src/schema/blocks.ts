@@ -29,6 +29,7 @@ import {
   text,
   timestamp,
 } from "./common.ts";
+import { type ChoiceBlock, parseChoice } from "./choice.ts";
 import { type FormBlock, parseForm } from "./form.ts";
 import { type FileBlock, type GalleryBlock, parseFile, parseGallery } from "./media.ts";
 
@@ -647,6 +648,7 @@ export type Block =
   | MathBlock
   | TrackerBlock
   | GalleryBlock
+  | ChoiceBlock
   | FormBlock
   | FileBlock;
 
@@ -813,6 +815,7 @@ const PARSERS: Record<BlockType, Parser> = {
   },
   math: parseMath,
   gallery: parseGallery,
+  choice: parseChoice,
   form: parseForm,
   file: parseFile,
 };
