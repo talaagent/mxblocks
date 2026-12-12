@@ -100,6 +100,20 @@ export function renderBlock(block: Block | FallbackBlock, ctx: Interactions): Re
       return <Tracker block={block} />;
     case "gallery":
       return <Gallery block={block} />;
+    case "choice":
+      return (
+        <div className="mxblocks_choice">
+          <strong>{block.question}</strong>
+          <ul>
+            {block.options.map((option) => (
+              <li key={option.id}>
+                {option.label}
+                {option.detail && <div>{option.detail}</div>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      );
     case "form":
       return <Form block={block} ctx={ctx} />;
     case "file":
